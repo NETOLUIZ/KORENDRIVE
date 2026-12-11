@@ -308,7 +308,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ============================================================================
-// Tema do motorista (cores definidas pelo Super Admin). Sem cor salva, fica o
+// Tema do motorista — paleta 60/30/10 definida pelo Super Admin: 60% fundo,
+// 30% cartões, 10% botões e destaques. Sem cor salva, fica o
 // padrão do :root em booking.html. A cor do texto em cima de cada cor é
 // escolhida pelo contraste (WCAG), pra nunca ficar ilegível.
 // ============================================================================
@@ -341,6 +342,7 @@ function applyTheme(theme) {
   const root = document.documentElement.style;
   const primary = theme && HEX_COLOR.test(theme.primary || '') ? theme.primary : null;
   const background = theme && HEX_COLOR.test(theme.background || '') ? theme.background : null;
+  const surface = theme && HEX_COLOR.test(theme.surface || '') ? theme.surface : null;
 
   if (primary) {
     state.brandColor = primary;
@@ -353,6 +355,12 @@ function applyTheme(theme) {
     root.setProperty('--booking-bg', background);
     root.setProperty('--booking-on-bg', bestTextColor(background, ['#176B45', '#111111', '#FFFFFF']));
     document.body.classList.add('has-custom-bg');
+  }
+
+  if (surface) {
+    root.setProperty('--booking-card', surface);
+    root.setProperty('--booking-on-card', bestTextColor(surface, ['#176B45', '#111111', '#FFFFFF']));
+    document.body.classList.add('has-custom-card');
   }
 }
 

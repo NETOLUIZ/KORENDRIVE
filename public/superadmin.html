@@ -547,58 +547,76 @@
     </form>
   </div>
 
-  <!-- Modal: Personalizar a tela do Link Direto do motorista -->
+  <!-- Modal: Paleta 60/30/10 da tela do Link Direto do motorista -->
   <div id="modal-driver-theme" class="fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
     <form onsubmit="handleDriverThemeSubmit(event)" class="sa-card w-full max-w-md p-5 space-y-4 sa-fade-in max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-[14px] font-bold text-satext1">Personalizar tela do passageiro</h3>
+        <h3 class="text-[14px] font-bold text-satext1">Paleta da tela do passageiro</h3>
         <button type="button" onclick="closeDriverThemeModal()" aria-label="Fechar" class="w-11 h-11 -mr-2 rounded-lg flex items-center justify-center text-satext2 hover:text-satext1">
           <span class="material-symbols-outlined text-lg">close</span>
         </button>
       </div>
       <p id="driver-theme-who" class="text-[12px] text-satext2"></p>
 
-      <div class="grid grid-cols-2 gap-3">
-        <label class="block">
-          <span class="block text-[12px] font-semibold text-satext1 mb-1">Botões e destaques</span>
-          <span class="flex items-center gap-2 bg-sabg2 border border-saborder rounded-xl px-2 py-1.5">
-            <input id="driver-theme-primary" type="color" value="#FB4F14" oninput="syncDriverThemeInputs('primary', this.value)" class="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer">
-            <input id="driver-theme-primary-hex" type="text" maxlength="7" value="#FB4F14" oninput="syncDriverThemeInputs('primary', this.value)" class="w-full min-w-0 bg-transparent text-[13px] text-satext1 uppercase outline-none">
-          </span>
-        </label>
-        <label class="block">
-          <span class="block text-[12px] font-semibold text-satext1 mb-1">Cor de fundo</span>
-          <span class="flex items-center gap-2 bg-sabg2 border border-saborder rounded-xl px-2 py-1.5">
-            <input id="driver-theme-background" type="color" value="#F9F8EF" oninput="syncDriverThemeInputs('background', this.value)" class="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer">
-            <input id="driver-theme-background-hex" type="text" maxlength="7" value="#F9F8EF" oninput="syncDriverThemeInputs('background', this.value)" class="w-full min-w-0 bg-transparent text-[13px] text-satext1 uppercase outline-none">
-          </span>
-        </label>
+      <!-- Paletas prontas (cada uma já vem no 60/30/10) -->
+      <div>
+        <p class="text-[12px] font-semibold text-satext1 mb-2">Paletas prontas</p>
+        <div id="driver-theme-presets" class="grid grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- Ajuste fino: uma cor por fatia do 60/30/10 -->
+      <div class="space-y-3">
+        <p class="text-[12px] font-semibold text-satext1">Ou ajuste cada cor</p>
+        <div class="flex items-center gap-3">
+          <input id="driver-theme-background" type="color" value="#f9f8ef" oninput="syncDriverThemeInputs('background', this.value)" aria-label="Fundo da tela" class="w-11 h-11 shrink-0 rounded-lg border border-saborder bg-transparent cursor-pointer">
+          <div class="flex-1 min-w-0">
+            <p class="text-[12px] font-semibold text-satext1"><span class="inline-block w-9 text-sagreen">60%</span>Fundo da tela</p>
+            <p class="text-[11px] text-satext2">Fundo de todas as etapas do pedido</p>
+          </div>
+          <input id="driver-theme-background-hex" type="text" maxlength="7" value="#F9F8EF" oninput="syncDriverThemeInputs('background', this.value)" aria-label="Fundo da tela (código da cor)" class="w-[84px] shrink-0 bg-sabg2 border border-saborder focus:border-sagreen rounded-lg px-2 py-2 text-[12px] text-satext1 uppercase outline-none">
+        </div>
+        <div class="flex items-center gap-3">
+          <input id="driver-theme-surface" type="color" value="#ffffff" oninput="syncDriverThemeInputs('surface', this.value)" aria-label="Cartões" class="w-11 h-11 shrink-0 rounded-lg border border-saborder bg-transparent cursor-pointer">
+          <div class="flex-1 min-w-0">
+            <p class="text-[12px] font-semibold text-satext1"><span class="inline-block w-9 text-sagreen">30%</span>Cartões</p>
+            <p class="text-[11px] text-satext2">Cartão do motorista, "Para onde?", endereços, distância e formulário</p>
+          </div>
+          <input id="driver-theme-surface-hex" type="text" maxlength="7" value="#FFFFFF" oninput="syncDriverThemeInputs('surface', this.value)" aria-label="Cartões (código da cor)" class="w-[84px] shrink-0 bg-sabg2 border border-saborder focus:border-sagreen rounded-lg px-2 py-2 text-[12px] text-satext1 uppercase outline-none">
+        </div>
+        <div class="flex items-center gap-3">
+          <input id="driver-theme-primary" type="color" value="#fb4f14" oninput="syncDriverThemeInputs('primary', this.value)" aria-label="Botões e destaques" class="w-11 h-11 shrink-0 rounded-lg border border-saborder bg-transparent cursor-pointer">
+          <div class="flex-1 min-w-0">
+            <p class="text-[12px] font-semibold text-satext1"><span class="inline-block w-9 text-sagreen">10%</span>Botões e destaques</p>
+            <p class="text-[11px] text-satext2">Botões Continuar e Solicitar, ícones, valor estimado e rota no mapa</p>
+          </div>
+          <input id="driver-theme-primary-hex" type="text" maxlength="7" value="#FB4F14" oninput="syncDriverThemeInputs('primary', this.value)" aria-label="Botões e destaques (código da cor)" class="w-[84px] shrink-0 bg-sabg2 border border-saborder focus:border-sagreen rounded-lg px-2 py-2 text-[12px] text-satext1 uppercase outline-none">
+        </div>
       </div>
 
       <!-- Prévia: imita a primeira tela que o passageiro vê -->
       <div>
         <p class="text-[11px] font-semibold text-satext2 mb-1.5">Prévia</p>
         <div id="driver-theme-preview" class="rounded-xl p-4 space-y-3 border border-saborder transition-colors duration-200">
-          <div class="bg-white rounded-xl border border-[#D9D7CF] p-3 flex items-center gap-3">
+          <div id="driver-theme-preview-card" class="rounded-xl border border-[#D9D7CF] p-3 flex items-center gap-3 transition-colors duration-200">
             <div id="driver-theme-preview-avatar" class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined">account_circle</span>
             </div>
             <div class="min-w-0">
-              <p id="driver-theme-preview-name" class="text-[13px] font-bold text-[#176B45] truncate">Motorista</p>
-              <p class="text-[11px] text-[#767676]">Seu motorista particular</p>
+              <p id="driver-theme-preview-name" class="text-[13px] font-bold truncate">Motorista</p>
+              <p id="driver-theme-preview-sub" class="text-[11px] opacity-75">Seu motorista particular</p>
             </div>
           </div>
-          <div id="driver-theme-preview-button" class="w-full py-3 rounded-xl text-center text-[13px] font-bold">Continuar</div>
+          <div id="driver-theme-preview-button" class="w-full py-3 rounded-xl text-center text-[13px] font-bold transition-colors duration-200">Continuar</div>
           <p id="driver-theme-preview-footer" class="text-center text-[10px]">Powered by korenDriver</p>
         </div>
         <p id="driver-theme-contrast-warning" class="hidden mt-2 text-[11px] text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
-          Essa cor principal é clara demais para textos em cima do branco (nome da categoria, valor estimado). Funciona, mas uma cor mais escura fica mais legível.
+          A cor dos 10% está muito parecida com a dos cartões (30%). Ícones e o valor estimado ficam difíceis de ler — escolha uma cor com mais contraste.
         </p>
       </div>
 
       <div class="flex gap-2">
-        <button type="button" onclick="resetDriverThemeInputs()" class="sa-btn-secondary flex-1 py-2.5 rounded-xl text-[13px]">Voltar ao padrão</button>
-        <button type="submit" class="sa-btn-primary flex-1 py-2.5 rounded-xl text-[13px]">Salvar cores</button>
+        <button type="button" onclick="applyDriverThemePreset(0)" class="sa-btn-secondary flex-1 py-2.5 rounded-xl text-[13px]">Voltar ao padrão</button>
+        <button type="submit" class="sa-btn-primary flex-1 py-2.5 rounded-xl text-[13px]">Salvar paleta</button>
       </div>
       <p class="text-[11px] text-satext2">A mudança vale na hora para quem abrir o link do motorista.</p>
     </form>

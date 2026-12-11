@@ -141,10 +141,10 @@ export const superadminApi = {
     return { ok: res.ok, ...data };
   },
 
-  async setDriverTheme(driverId, primary_color, background_color) {
+  async setDriverTheme(driverId, { primary_color, background_color, surface_color }) {
     const res = await authFetch(`/drivers/${driverId}/theme`, {
       method: 'PATCH',
-      body: JSON.stringify({ primary_color, background_color })
+      body: JSON.stringify({ primary_color, background_color, surface_color })
     });
     const data = await res.json();
     return { ok: res.ok, ...data };

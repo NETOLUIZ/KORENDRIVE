@@ -71,8 +71,11 @@
       --brand-hex: #FB4F14;
       --brand-rgb: 251 79 20;
       --brand-on: #111111;       /* texto em cima da cor principal (contraste automático) */
-      --booking-bg: #F9F8EF;
+      --booking-bg: #F9F8EF;     /* 60% — fundo da tela */
       --booking-on-bg: #176B45;  /* texto direto no fundo (só usado com fundo personalizado) */
+      --booking-card: #FFFFFF;   /* 30% — cartões, campo "Para onde?", botões de serviço */
+      --booking-on-card: #176B45;
+      /* 10% — botões e destaques = --brand-hex */
     }
     body.booking-page, body.booking-page .bg-surface-main { background-color: var(--booking-bg) !important; }
     body.booking-page .bg-brand { color: var(--brand-on) !important; transition: background-color 200ms ease; }
@@ -83,6 +86,11 @@
     }
     body.booking-page.has-custom-bg .on-bg { color: var(--booking-on-bg) !important; }
     body.booking-page.has-custom-bg .on-bg-muted { color: var(--booking-on-bg) !important; opacity: 0.8; }
+    body.booking-page.has-custom-card .theme-card { background: var(--booking-card) !important; }
+    body.booking-page.has-custom-card .theme-card :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300) { color: var(--booking-on-card) !important; }
+    body.booking-page.has-custom-card .theme-card :is(.text-slate-400, .text-slate-500) { color: var(--booking-on-card) !important; opacity: 0.75; }
+    body.booking-page.has-custom-card .service-btn { background: var(--booking-card); color: var(--booking-on-card); }
+    body.booking-page.has-custom-card .service-btn.active { background: linear-gradient(rgb(var(--brand-rgb) / 0.15), rgb(var(--brand-rgb) / 0.15)), var(--booking-card); }
   </style>
 </head>
 <body class="booking-page bg-surface-main text-slate-100 min-h-screen selection:bg-brand selection:text-black overflow-x-hidden">
@@ -107,7 +115,7 @@
 
     <!-- ===== ETAPA 1: Para onde? ===== -->
     <div id="step-1" class="hidden w-full max-w-md mx-auto px-4 py-6 space-y-4 fade-in">
-      <div class="bg-gradient-to-br from-surface-card to-[#F9F8EF] p-4 rounded-xl border border-surface-border">
+      <div class="theme-card bg-gradient-to-br from-surface-card to-[#F9F8EF] p-4 rounded-xl border border-surface-border">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-xl bg-brand/15 border border-brand/40 flex items-center justify-center text-brand shrink-0">
             <span class="material-symbols-outlined text-3xl">account_circle</span>
@@ -144,7 +152,7 @@
       </div>
 
       <!-- Campo "Para onde?" — só navega pra Etapa 2, não digita aqui -->
-      <button type="button" onclick="showScreen('step-2')" class="w-full flex items-center gap-3 bg-surface-card border border-surface-border rounded-xl px-4 py-4 shadow-sm text-left hover:border-brand/50 transition">
+      <button type="button" onclick="showScreen('step-2')" class="theme-card w-full flex items-center gap-3 bg-surface-card border border-surface-border rounded-xl px-4 py-4 shadow-sm text-left hover:border-brand/50 transition">
         <span class="material-symbols-outlined text-brand text-2xl shrink-0">search</span>
         <span class="text-sm font-semibold text-slate-400">Para onde?</span>
       </button>
@@ -210,7 +218,7 @@
       </button>
 
       <!-- Endereços -->
-      <div class="bg-surface-card border border-surface-border rounded-xl p-4 space-y-3">
+      <div class="theme-card bg-surface-card border border-surface-border rounded-xl p-4 space-y-3">
         <div class="flex items-start gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
           <p id="review-origin-text" class="text-sm text-white flex-1">-</p>
@@ -224,11 +232,11 @@
 
       <!-- Distância e tempo -->
       <div class="grid grid-cols-2 gap-3">
-        <div class="bg-surface-card border border-surface-border rounded-xl p-3 text-center">
+        <div class="theme-card bg-surface-card border border-surface-border rounded-xl p-3 text-center">
           <p class="text-[10px] text-slate-400">Distância</p>
           <p id="review-distance" class="text-lg font-display font-bold text-white mt-0.5">-</p>
         </div>
-        <div class="bg-surface-card border border-surface-border rounded-xl p-3 text-center">
+        <div class="theme-card bg-surface-card border border-surface-border rounded-xl p-3 text-center">
           <p class="text-[10px] text-slate-400">Tempo estimado</p>
           <p id="review-duration" class="text-lg font-display font-bold text-white mt-0.5">-</p>
         </div>
@@ -251,7 +259,7 @@
       <input type="hidden" id="booking-distance" value="5">
       <input type="hidden" id="booking-duration" value="15">
 
-      <form id="form-booking" onsubmit="handleBookingSubmit(event)" class="bg-surface-card p-4 rounded-xl border border-surface-border space-y-3">
+      <form id="form-booking" onsubmit="handleBookingSubmit(event)" class="theme-card bg-surface-card p-4 rounded-xl border border-surface-border space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Seu Nome</label>
           <input id="booking-name" type="text" required placeholder="Nome completo" class="w-full bg-surface-subtle border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
@@ -267,7 +275,7 @@
           <textarea id="booking-notes" rows="2" placeholder="Detalhes extras" class="w-full bg-surface-subtle border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none resize-none"></textarea>
         </div>
 
-        <button type="submit" id="btn-submit-request" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-display font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition active:scale-95 disabled:opacity-60">
+        <button type="submit" id="btn-submit-request" class="w-full py-3.5 rounded-xl bg-brand hover:brightness-95 text-black font-display font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand/20 transition active:scale-95 disabled:opacity-60">
           <span id="btn-submit-icon" class="material-symbols-outlined text-lg">chat</span>
           <span id="btn-submit-label">Solicitar Corrida</span>
         </button>

@@ -37,7 +37,7 @@ window.handleDriverPasswordSubmit = handleDriverPasswordSubmit;
 window.openDriverThemeModal = openDriverThemeModal;
 window.closeDriverThemeModal = closeDriverThemeModal;
 window.syncDriverThemeInputs = syncDriverThemeInputs;
-window.resetDriverThemeInputs = resetDriverThemeInputs;
+window.applyDriverThemePreset = applyDriverThemePreset;
 window.handleDriverThemeSubmit = handleDriverThemeSubmit;
 window.handleApproveDriverClick = handleApproveDriverClick;
 window.handleRejectDriverClick = handleRejectDriverClick;
@@ -798,10 +798,22 @@ async function handleDriverPasswordSubmit(event) {
 }
 
 // ============================================================================
-// Cores da tela do Link Direto — o motorista pede, o Super Admin aplica aqui.
+// Paleta 60/30/10 da tela do Link Direto — o motorista pede, o Super Admin
+// aplica aqui. 60% = fundo, 30% = cartões, 10% = botões e destaques.
 // Vale pra motorista independente e pros motoristas das empresas.
 // ============================================================================
-const DEFAULT_DRIVER_THEME = { primary: '#FB4F14', background: '#F9F8EF' };
+const THEME_KEYS = ['background', 'surface', 'primary'];
+const THEME_PRESETS = [
+  { name: 'Padrão', background: '#F9F8EF', surface: '#FFFFFF', primary: '#FB4F14' },
+  { name: 'Oceano', background: '#EFF6FF', surface: '#FFFFFF', primary: '#1D4ED8' },
+  { name: 'Floresta', background: '#F0FDF4', surface: '#FFFFFF', primary: '#15803D' },
+  { name: 'Rosé', background: '#FFF1F2', surface: '#FFFFFF', primary: '#BE123C' },
+  { name: 'Lavanda', background: '#F5F3FF', surface: '#FFFFFF', primary: '#6D28D9' },
+  { name: 'Areia', background: '#FAF5EB', surface: '#FFFFFF', primary: '#B45309' },
+  { name: 'Noite', background: '#0F172A', surface: '#1E293B', primary: '#38BDF8' },
+  { name: 'Grafite', background: '#18181B', surface: '#27272A', primary: '#FACC15' }
+];
+const DEFAULT_DRIVER_THEME = THEME_PRESETS[0];
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 function hexLuminance(hex) {
@@ -826,14 +838,35 @@ function findDriverAnywhere(id) {
   return state.independentDrivers.find(x => x.id === id) || (state.companyDrivers || []).find(x => x.id === id);
 }
 
+// Cada paleta pronta mostra as 3 cores na proporção 60/30/10
+function renderDriverThemePresets() {
+  document.getElementById('driver-theme-presets').innerHTML = THEME_PRESETS.map((p, i) => `
+    <button type="button" onclick="applyDriverThemePreset(${i})" aria-label="Paleta ${p.name}" class="group flex flex-col items-center gap-1 min-h-[44px]">
+      <span class="flex w-full h-9 rounded-lg overflow-hidden border border-saborder group-hover:border-sagreen transition">
+        <span style="flex:6;background:${p.background}"></span>
+        <span style="flex:3;background:${p.surface}"></span>
+        <span style="flex:1;background:${p.primary}"></span>
+      </span>
+      <span class="text-[10px] text-satext2 group-hover:text-satext1">${p.name}</span>
+    </button>
+  `).join('');
+}
+
+function applyDriverThemePreset(index) {
+  const preset = THEME_PRESETS[index];
+  THEME_KEYS.forEach(key => syncDriverThemeInputs(key, preset[key]));
+}
+
 function openDriverThemeModal(id) {
   const d = findDriverAnywhere(id);
   if (!d) return;
   state.themeDriverId = id;
   document.getElementById('driver-theme-who').textContent = `${d.name} — ${d.email}`;
   document.getElementById('driver-theme-preview-name').textContent = d.name;
-  syncDriverThemeInputs('primary', d.theme_primary_color || DEFAULT_DRIVER_THEME.primary);
+  renderDriverThemePresets();
   syncDriverThemeInputs('background', d.theme_background_color || DEFAULT_DRIVER_THEME.background);
+  syncDriverThemeInputs('surface', d.theme_surface_color || DEFAULT_DRIVER_THEME.surface);
+  syncDriverThemeInputs('primary', d.theme_primary_color || DEFAULT_DRIVER_THEME.primary);
   const modal = document.getElementById('modal-driver-theme');
   modal.classList.remove('hidden');
   modal.classList.add('flex');
@@ -857,53 +890,55 @@ function syncDriverThemeInputs(which, value) {
   renderDriverThemePreview();
 }
 
-function resetDriverThemeInputs() {
-  syncDriverThemeInputs('primary', DEFAULT_DRIVER_THEME.primary);
-  syncDriverThemeInputs('background', DEFAULT_DRIVER_THEME.background);
-}
-
 function renderDriverThemePreview() {
-  const primary = document.getElementById('driver-theme-primary').value;
-  const background = document.getElementById('driver-theme-background').value;
+  const { background, surface, primary } = Object.fromEntries(
+    THEME_KEYS.map(key => [key, document.getElementById(`driver-theme-${key}`).value])
+  );
 
   document.getElementById('driver-theme-preview').style.backgroundColor = background;
+  document.getElementById('driver-theme-preview-footer').style.color = bestTextColor(background, ['#176B45', '#111111', '#FFFFFF']);
+
+  const card = document.getElementById('driver-theme-preview-card');
+  card.style.backgroundColor = surface;
+  card.style.color = bestTextColor(surface, ['#176B45', '#111111', '#FFFFFF']);
+
   const button = document.getElementById('driver-theme-preview-button');
   button.style.backgroundColor = primary;
   button.style.color = bestTextColor(primary, ['#111111', '#FFFFFF']);
   const avatar = document.getElementById('driver-theme-preview-avatar');
   avatar.style.backgroundColor = `${primary}26`;
   avatar.style.color = primary;
-  document.getElementById('driver-theme-preview-footer').style.color = bestTextColor(background, ['#176B45', '#111111', '#FFFFFF']);
 
-  // text-brand aparece em cima de cartão branco na tela do passageiro
-  document.getElementById('driver-theme-contrast-warning').classList.toggle('hidden', contrastRatio(primary, '#FFFFFF') >= 3);
+  // Ícones e valor estimado (10%) aparecem em cima dos cartões (30%)
+  document.getElementById('driver-theme-contrast-warning').classList.toggle('hidden', contrastRatio(primary, surface) >= 3);
 }
 
 async function handleDriverThemeSubmit(event) {
   event.preventDefault();
   if (!state.themeDriverId) return;
-  const primary = document.getElementById('driver-theme-primary-hex').value.trim();
-  const background = document.getElementById('driver-theme-background-hex').value.trim();
-  if (!HEX_COLOR.test(primary) || !HEX_COLOR.test(background)) {
+  const values = Object.fromEntries(
+    THEME_KEYS.map(key => [key, document.getElementById(`driver-theme-${key}-hex`).value.trim().toUpperCase()])
+  );
+  if (!THEME_KEYS.every(key => HEX_COLOR.test(values[key]))) {
     showToast('Use cores no formato #RRGGBB.');
     return;
   }
 
   // Cor igual à padrão é salva como "sem personalização" (null)
-  const toSave = (value, fallback) => (value.toUpperCase() === fallback.toUpperCase() ? null : value.toUpperCase());
-  const res = await superadminApi.setDriverTheme(
-    state.themeDriverId,
-    toSave(primary, DEFAULT_DRIVER_THEME.primary),
-    toSave(background, DEFAULT_DRIVER_THEME.background)
-  );
+  const toSave = key => (values[key] === DEFAULT_DRIVER_THEME[key].toUpperCase() ? null : values[key]);
+  const res = await superadminApi.setDriverTheme(state.themeDriverId, {
+    background_color: toSave('background'),
+    surface_color: toSave('surface'),
+    primary_color: toSave('primary')
+  });
   if (!res.ok || !res.success) {
-    showToast(res.error || 'Erro ao salvar as cores.');
+    showToast(res.error || 'Erro ao salvar a paleta.');
     return;
   }
 
   const d = findDriverAnywhere(state.themeDriverId);
   if (d) Object.assign(d, res.theme);
-  showToast('Cores salvas!');
+  showToast('Paleta salva!');
   closeDriverThemeModal();
 }
 

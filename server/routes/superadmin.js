@@ -142,7 +142,7 @@ router.patch('/admins/:id/payment-status', requireSuperAdmin, withDbContext, asy
 router.get('/drivers', requireSuperAdmin, withDbContext, asyncHandler(async (req, res) => {
   const { rows: drivers } = await req.db.query(`
     SELECT id, name, phone, email, status, category, rating, approval_status, created_at, public_slug,
-      theme_primary_color, theme_background_color
+      theme_primary_color, theme_background_color, theme_surface_color
     FROM drivers WHERE admin_id IS NULL ORDER BY (approval_status = 'pending') DESC, created_at DESC
   `);
 
@@ -188,20 +188,22 @@ router.patch('/drivers/:id/password', requireSuperAdmin, withDbContext, asyncHan
   res.json({ success: true });
 }));
 
-// Cores da tela do Link Direto (o que o passageiro do motorista vê). O motorista
+// Paleta 60/30/10 da tela do Link Direto (o que o passageiro do motorista vê). O motorista
 // pede, o Super Admin aplica — vale pra motorista independente e de empresa.
 // Mandar null (ou vazio) volta pra cor padrão.
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 router.patch('/drivers/:id/theme', requireSuperAdmin, withDbContext, asyncHandler(async (req, res) => {
   const primary = req.body.primary_color || null;
   const background = req.body.background_color || null;
-  if ((primary && !HEX_COLOR.test(primary)) || (background && !HEX_COLOR.test(background))) {
+  const surface = req.body.surface_color || null;
+  if ([primary, background, surface].some(c => c && !HEX_COLOR.test(c))) {
     return res.status(400).json({ error: 'Cor inválida. Use o formato #RRGGBB.' });
   }
 
   const { rows } = await req.db.query(
-    'UPDATE drivers SET theme_primary_color = $1, theme_background_color = $2 WHERE id = $3 RETURNING theme_primary_color, theme_background_color',
-    [primary, background, req.params.id]
+    `UPDATE drivers SET theme_primary_color = $1, theme_background_color = $2, theme_surface_color = $3
+     WHERE id = $4 RETURNING theme_primary_color, theme_background_color, theme_surface_color`,
+    [primary, background, surface, req.params.id]
   );
   if (!rows[0]) return res.status(404).json({ error: 'Motorista não encontrado' });
   res.json({ success: true, theme: rows[0] });
@@ -234,7 +236,7 @@ router.get('/companies/:id', requireSuperAdmin, withDbContext, asyncHandler(asyn
   const { rows } = await req.db.query('SELECT c.*, a.name AS admin_name, a.email AS admin_email FROM companies c JOIN admins a ON a.id = c.admin_id WHERE c.id = $1', [req.params.id]);
   if (!rows[0]) return res.status(404).json({ error: 'Empresa não encontrada.' });
   const company = rows[0];
-  const drivers = await req.db.query('SELECT id, name, phone, email, status, approval_status, created_at, public_slug, theme_primary_color, theme_background_color FROM drivers WHERE admin_id = $1 ORDER BY created_at DESC', [company.admin_id]);
+  const drivers = await req.db.query('SELECT id, name, phone, email, status, approval_status, created_at, public_slug, theme_primary_color, theme_background_color, theme_surface_color FROM drivers WHERE admin_id = $1 ORDER BY created_at DESC', [company.admin_id]);
   res.json({ company: publicCompany(company), drivers: drivers.rows });
 }));
 
