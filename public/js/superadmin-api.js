@@ -141,6 +141,15 @@ export const superadminApi = {
     return { ok: res.ok, ...data };
   },
 
+  async setDriverTheme(driverId, primary_color, background_color) {
+    const res = await authFetch(`/drivers/${driverId}/theme`, {
+      method: 'PATCH',
+      body: JSON.stringify({ primary_color, background_color })
+    });
+    const data = await res.json();
+    return { ok: res.ok, ...data };
+  },
+
   async logout() {
     try { await authFetch('/logout', { method: 'POST' }); } catch (e) {}
     setToken(null);

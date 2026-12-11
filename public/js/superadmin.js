@@ -7,6 +7,7 @@ const state = {
   admins: [],       // vem de GET /admins (tem created_at, usado pros gráficos honestos)
   billing: null,    // vem de GET /billing-summary (totais oficiais, calculados no servidor)
   independentDrivers: [], // vem de GET /drivers (motoristas sem admin_id)
+  companyDrivers: [],     // motoristas da empresa aberta no detalhe (pra editar as cores do link)
   companies: [],
   selectedDriverId: null,
   revenuePeriod: '6m',
@@ -33,6 +34,11 @@ window.closeDriverReviewModal = closeDriverReviewModal;
 window.openDriverPasswordModal = openDriverPasswordModal;
 window.closeDriverPasswordModal = closeDriverPasswordModal;
 window.handleDriverPasswordSubmit = handleDriverPasswordSubmit;
+window.openDriverThemeModal = openDriverThemeModal;
+window.closeDriverThemeModal = closeDriverThemeModal;
+window.syncDriverThemeInputs = syncDriverThemeInputs;
+window.resetDriverThemeInputs = resetDriverThemeInputs;
+window.handleDriverThemeSubmit = handleDriverThemeSubmit;
 window.handleApproveDriverClick = handleApproveDriverClick;
 window.handleRejectDriverClick = handleRejectDriverClick;
 window.toggleCompanyForm = toggleCompanyForm;
@@ -748,6 +754,10 @@ function renderIndependentDriversTable() {
           <span class="material-symbols-outlined text-sm">lock_reset</span>
           Editar senha
         </button>
+        <button onclick="openDriverThemeModal(${d.id})" class="ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-saborder bg-sabg2 text-satext1 font-semibold hover:border-sagreen hover:text-sagreen transition">
+          <span class="material-symbols-outlined text-sm">palette</span>
+          Cores do link
+        </button>
       </td>
     </tr>
   `).join('');
@@ -785,6 +795,116 @@ async function handleDriverPasswordSubmit(event) {
   } else {
     showToast(res.error || 'Erro ao alterar senha.');
   }
+}
+
+// ============================================================================
+// Cores da tela do Link Direto — o motorista pede, o Super Admin aplica aqui.
+// Vale pra motorista independente e pros motoristas das empresas.
+// ============================================================================
+const DEFAULT_DRIVER_THEME = { primary: '#FB4F14', background: '#F9F8EF' };
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+function hexLuminance(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(a, b) {
+  const [l1, l2] = [hexLuminance(a), hexLuminance(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+function bestTextColor(bgHex, options) {
+  return options.reduce((best, c) => (contrastRatio(bgHex, c) > contrastRatio(bgHex, best) ? c : best));
+}
+
+function findDriverAnywhere(id) {
+  return state.independentDrivers.find(x => x.id === id) || (state.companyDrivers || []).find(x => x.id === id);
+}
+
+function openDriverThemeModal(id) {
+  const d = findDriverAnywhere(id);
+  if (!d) return;
+  state.themeDriverId = id;
+  document.getElementById('driver-theme-who').textContent = `${d.name} — ${d.email}`;
+  document.getElementById('driver-theme-preview-name').textContent = d.name;
+  syncDriverThemeInputs('primary', d.theme_primary_color || DEFAULT_DRIVER_THEME.primary);
+  syncDriverThemeInputs('background', d.theme_background_color || DEFAULT_DRIVER_THEME.background);
+  const modal = document.getElementById('modal-driver-theme');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeDriverThemeModal() {
+  const modal = document.getElementById('modal-driver-theme');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  state.themeDriverId = null;
+}
+
+// Mantém o seletor de cor e o campo de texto (#RRGGBB) iguais e atualiza a prévia
+function syncDriverThemeInputs(which, value) {
+  const hex = String(value || '').trim();
+  const picker = document.getElementById(`driver-theme-${which}`);
+  const text = document.getElementById(`driver-theme-${which}-hex`);
+  if (text.value.toUpperCase() !== hex.toUpperCase()) text.value = hex.toUpperCase();
+  if (!HEX_COLOR.test(hex)) return;
+  picker.value = hex.toLowerCase();
+  renderDriverThemePreview();
+}
+
+function resetDriverThemeInputs() {
+  syncDriverThemeInputs('primary', DEFAULT_DRIVER_THEME.primary);
+  syncDriverThemeInputs('background', DEFAULT_DRIVER_THEME.background);
+}
+
+function renderDriverThemePreview() {
+  const primary = document.getElementById('driver-theme-primary').value;
+  const background = document.getElementById('driver-theme-background').value;
+
+  document.getElementById('driver-theme-preview').style.backgroundColor = background;
+  const button = document.getElementById('driver-theme-preview-button');
+  button.style.backgroundColor = primary;
+  button.style.color = bestTextColor(primary, ['#111111', '#FFFFFF']);
+  const avatar = document.getElementById('driver-theme-preview-avatar');
+  avatar.style.backgroundColor = `${primary}26`;
+  avatar.style.color = primary;
+  document.getElementById('driver-theme-preview-footer').style.color = bestTextColor(background, ['#176B45', '#111111', '#FFFFFF']);
+
+  // text-brand aparece em cima de cartão branco na tela do passageiro
+  document.getElementById('driver-theme-contrast-warning').classList.toggle('hidden', contrastRatio(primary, '#FFFFFF') >= 3);
+}
+
+async function handleDriverThemeSubmit(event) {
+  event.preventDefault();
+  if (!state.themeDriverId) return;
+  const primary = document.getElementById('driver-theme-primary-hex').value.trim();
+  const background = document.getElementById('driver-theme-background-hex').value.trim();
+  if (!HEX_COLOR.test(primary) || !HEX_COLOR.test(background)) {
+    showToast('Use cores no formato #RRGGBB.');
+    return;
+  }
+
+  // Cor igual à padrão é salva como "sem personalização" (null)
+  const toSave = (value, fallback) => (value.toUpperCase() === fallback.toUpperCase() ? null : value.toUpperCase());
+  const res = await superadminApi.setDriverTheme(
+    state.themeDriverId,
+    toSave(primary, DEFAULT_DRIVER_THEME.primary),
+    toSave(background, DEFAULT_DRIVER_THEME.background)
+  );
+  if (!res.ok || !res.success) {
+    showToast(res.error || 'Erro ao salvar as cores.');
+    return;
+  }
+
+  const d = findDriverAnywhere(state.themeDriverId);
+  if (d) Object.assign(d, res.theme);
+  showToast('Cores salvas!');
+  closeDriverThemeModal();
 }
 
 async function openDriverReviewModal(id) {
@@ -932,7 +1052,8 @@ async function openCompanyDetail(id) {
   const res = await superadminApi.getCompany(id);
   if (!res.ok) return showToast(res.error || 'Não foi possível carregar a empresa.');
   const { company, drivers } = res;
-  document.getElementById('company-detail-content').innerHTML = `<h2 class="font-bold text-lg">${escapeHtml(company.name)}</h2><p class="text-sm text-satext2">${escapeHtml(company.admin_name)} · ${escapeHtml(company.plan)}</p><p class="mt-4 text-sm">${drivers.length} motorista(s) vinculado(s)</p><ul class="mt-2 text-sm space-y-1">${drivers.map(d => `<li>${escapeHtml(d.name)} — ${escapeHtml(d.email)}</li>`).join('') || '<li class="text-satext2">Nenhum motorista vinculado.</li>'}</ul><div class="flex gap-2 mt-5"><button onclick="handleUpdateCompany(${company.id})" class="sa-btn-secondary rounded-lg px-3 py-2">Editar</button><button onclick="handleCompanyStatus(${company.id}, '${company.status === 'active' ? 'blocked' : 'active'}')" class="sa-btn-secondary rounded-lg px-3 py-2">${company.status === 'active' ? 'Bloquear empresa' : 'Desbloquear empresa'}</button></div>`;
+  state.companyDrivers = drivers;
+  document.getElementById('company-detail-content').innerHTML = `<h2 class="font-bold text-lg">${escapeHtml(company.name)}</h2><p class="text-sm text-satext2">${escapeHtml(company.admin_name)} · ${escapeHtml(company.plan)}</p><p class="mt-4 text-sm">${drivers.length} motorista(s) vinculado(s)</p><ul class="mt-2 text-sm space-y-1">${drivers.map(d => `<li class="flex items-center justify-between gap-2"><span class="min-w-0 truncate">${escapeHtml(d.name)} — ${escapeHtml(d.email)}</span><button onclick="openDriverThemeModal(${d.id})" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-saborder bg-sabg2 text-satext1 text-[12px] font-semibold hover:border-sagreen hover:text-sagreen transition"><span class="material-symbols-outlined text-sm">palette</span>Cores do link</button></li>`).join('') || '<li class="text-satext2">Nenhum motorista vinculado.</li>'}</ul><div class="flex gap-2 mt-5"><button onclick="handleUpdateCompany(${company.id})" class="sa-btn-secondary rounded-lg px-3 py-2">Editar</button><button onclick="handleCompanyStatus(${company.id}, '${company.status === 'active' ? 'blocked' : 'active'}')" class="sa-btn-secondary rounded-lg px-3 py-2">${company.status === 'active' ? 'Bloquear empresa' : 'Desbloquear empresa'}</button></div>`;
   document.getElementById('modal-company-detail').classList.remove('hidden'); document.getElementById('modal-company-detail').classList.add('flex');
 }
 function closeCompanyDetail() { const el = document.getElementById('modal-company-detail'); el.classList.add('hidden'); el.classList.remove('flex'); }

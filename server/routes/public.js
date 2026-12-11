@@ -14,7 +14,7 @@ router.get('/driver/:slug', withDbContext, asyncHandler(async (req, res) => {
   await req.db.query("SELECT set_config('app.bypass_public_rls', 'true', true)");
 
   const { rows } = await req.db.query(
-    'SELECT id, name, phone, rating, category FROM drivers WHERE public_slug = $1',
+    'SELECT id, name, phone, rating, category, theme_primary_color, theme_background_color FROM drivers WHERE public_slug = $1',
     [req.params.slug]
   );
   const driver = rows[0];
@@ -34,6 +34,8 @@ router.get('/driver/:slug', withDbContext, asyncHandler(async (req, res) => {
 
   res.json({
     driver: { name: driver.name, phone: driver.phone, rating: driver.rating, category: driver.category },
+    // null = a tela usa as cores padrão do korenDriver
+    theme: { primary: driver.theme_primary_color, background: driver.theme_background_color },
     vehicle: vehicleRows[0] || null,
     rates: rateRows[0] || { base_fare: 6.50, km_rate: 2.75, minute_rate: 0.45, min_fare: 15.00 }
   });

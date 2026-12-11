@@ -119,6 +119,18 @@ ALTER TABLE drivers ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ;
 -- dia seguinte, sem precisar de um job de reset rodando à meia-noite.
 ALTER TABLE drivers ADD COLUMN IF NOT EXISTS today_stats_date DATE DEFAULT CURRENT_DATE;
 
+-- Personalização da tela do Link Direto (o que o passageiro vê), definida pelo
+-- Super Admin a pedido do motorista. NULL = usa as cores padrão do korenDriver.
+-- Formato validado na rota (#RRGGBB) e reforçado aqui.
+ALTER TABLE drivers ADD COLUMN IF NOT EXISTS theme_primary_color TEXT;
+ALTER TABLE drivers ADD COLUMN IF NOT EXISTS theme_background_color TEXT;
+DO $$ BEGIN
+  ALTER TABLE drivers ADD CONSTRAINT drivers_theme_colors_check CHECK (
+    (theme_primary_color IS NULL OR theme_primary_color ~ '^#[0-9A-Fa-f]{6}$')
+    AND (theme_background_color IS NULL OR theme_background_color ~ '^#[0-9A-Fa-f]{6}$')
+  );
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
 CREATE TABLE IF NOT EXISTS vehicles (
   id SERIAL PRIMARY KEY,
   driver_id INTEGER NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,

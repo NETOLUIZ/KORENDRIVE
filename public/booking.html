@@ -29,12 +29,14 @@
       theme: {
         extend: {
           colors: {
+            // Cor principal vem de variável CSS: cada motorista pode ter a sua
+            // (definida no Super Admin). O padrão laranja fica no :root abaixo.
             brand: {
-              DEFAULT: '#FB4F14',
-              dark: '#D93D08',
-              light: '#FF875C',
-              dim: 'rgba(251, 79, 20, 0.12)',
-              glow: 'rgba(251, 79, 20, 0.25)'
+              DEFAULT: 'rgb(var(--brand-rgb) / <alpha-value>)',
+              dark: 'rgb(var(--brand-rgb) / <alpha-value>)',
+              light: 'rgb(var(--brand-rgb) / <alpha-value>)',
+              dim: 'rgb(var(--brand-rgb) / 0.12)',
+              glow: 'rgb(var(--brand-rgb) / 0.25)'
             },
             accent: {
               DEFAULT: '#FB4F14',
@@ -61,13 +63,34 @@
   </script>
 
   <link rel="stylesheet" href="/css/style.css">
+
+  <!-- Tema do motorista: booking.js troca essas variáveis com as cores que o
+       Super Admin definiu. Sem personalização, fica o visual padrão. -->
+  <style>
+    :root {
+      --brand-hex: #FB4F14;
+      --brand-rgb: 251 79 20;
+      --brand-on: #111111;       /* texto em cima da cor principal (contraste automático) */
+      --booking-bg: #F9F8EF;
+      --booking-on-bg: #176B45;  /* texto direto no fundo (só usado com fundo personalizado) */
+    }
+    body.booking-page, body.booking-page .bg-surface-main { background-color: var(--booking-bg) !important; }
+    body.booking-page .bg-brand { color: var(--brand-on) !important; transition: background-color 200ms ease; }
+    body.booking-page .bg-brand:disabled { color: #111111 !important; }
+    body.booking-page input:focus, body.booking-page textarea:focus {
+      border-color: var(--brand-hex) !important;
+      box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / 0.14);
+    }
+    body.booking-page.has-custom-bg .on-bg { color: var(--booking-on-bg) !important; }
+    body.booking-page.has-custom-bg .on-bg-muted { color: var(--booking-on-bg) !important; opacity: 0.8; }
+  </style>
 </head>
-<body class="bg-surface-main text-slate-100 min-h-screen selection:bg-brand selection:text-black overflow-x-hidden">
+<body class="booking-page bg-surface-main text-slate-100 min-h-screen selection:bg-brand selection:text-black overflow-x-hidden">
 
   <!-- Estado: Carregando -->
   <div id="view-loading" class="min-h-screen flex flex-col items-center justify-center gap-3">
     <div class="w-10 h-10 border-4 border-slate-700 border-t-brand rounded-full animate-spin"></div>
-    <p class="text-xs text-slate-400">Carregando dados do motorista...</p>
+    <p class="on-bg-muted text-xs text-slate-400">Carregando dados do motorista...</p>
   </div>
 
   <!-- Estado: Erro / Link inválido -->
@@ -75,8 +98,8 @@
     <div class="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center">
       <span class="material-symbols-outlined text-red-400 text-3xl">link_off</span>
     </div>
-    <h2 class="text-base font-display font-bold text-white">Link inválido</h2>
-    <p class="text-xs text-slate-400 max-w-xs">Este link de corrida particular não existe ou não está mais ativo. Confira com o motorista.</p>
+    <h2 class="on-bg text-base font-display font-bold text-white">Link inválido</h2>
+    <p class="on-bg-muted text-xs text-slate-400 max-w-xs">Este link de corrida particular não existe ou não está mais ativo. Confira com o motorista.</p>
   </div>
 
   <!-- Estado: Fluxo de solicitação em 3 etapas -->
@@ -126,7 +149,7 @@
         <span class="text-sm font-semibold text-slate-400">Para onde?</span>
       </button>
 
-      <p class="text-center text-[10px] text-slate-500">Powered by <span class="text-brand font-semibold">korenDriver</span></p>
+      <p class="on-bg-muted text-center text-[10px] text-slate-500">Powered by <span class="text-brand font-semibold">korenDriver</span></p>
     </div>
 
     <!-- ===== ETAPA 2: Mapa — Origem e Destino ===== -->
@@ -182,7 +205,7 @@
 
     <!-- ===== ETAPA 3: Revisão e solicitação ===== -->
     <div id="step-3" class="hidden w-full max-w-md mx-auto px-4 py-6 space-y-4 fade-in">
-      <button type="button" onclick="showScreen('step-2')" class="flex items-center gap-1 text-xs text-slate-400 hover:text-white">
+      <button type="button" onclick="showScreen('step-2')" class="on-bg-muted flex items-center gap-1 text-xs text-slate-400 hover:text-white">
         <span class="material-symbols-outlined text-sm">arrow_back</span> Voltar ao mapa
       </button>
 
@@ -257,14 +280,14 @@
       <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
         <span class="material-symbols-outlined text-emerald-500 text-4xl">check_circle</span>
       </div>
-      <h2 class="text-lg font-display font-bold text-white">Pedido enviado!</h2>
-      <p class="text-xs text-slate-400 max-w-xs mx-auto">O motorista foi avisado e vai confirmar com você pelo WhatsApp.</p>
+      <h2 class="on-bg text-lg font-display font-bold text-white">Pedido enviado!</h2>
+      <p class="on-bg-muted text-xs text-slate-400 max-w-xs mx-auto">O motorista foi avisado e vai confirmar com você pelo WhatsApp.</p>
     </div>
   </div>
 
   <style>
     .service-btn { background: #FFFFFF; border-color: #D9D7CF; color: #176B45; }
-    .service-btn.active { background: rgba(251, 79, 20, 0.12); border-color: #FB4F14; color: #176B45; }
+    .service-btn.active { background: rgb(var(--brand-rgb) / 0.12); border-color: var(--brand-hex); color: #176B45; }
   </style>
 
   <script type="module" src="/js/booking.js"></script>

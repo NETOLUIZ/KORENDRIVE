@@ -15,7 +15,9 @@ const state = {
   // true quando a Origem veio de GPS ou toque no mapa: aí a coordenada é o
   // ponto exato e é ela (não o texto) que vai pro link do Google Maps.
   originFromPin: false,
-  geoRequested: false
+  geoRequested: false,
+  // Cor principal da tela (trocada por applyTheme se o motorista tiver uma)
+  brandColor: '#FB4F14'
 };
 
 // Muita rua pequena (loteamento, conjunto residencial) não tem o número da
@@ -295,6 +297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.driver = data.driver;
     state.vehicle = data.vehicle;
     state.rates = data.rates;
+    applyTheme(data.theme);
     renderDriver();
     selectServiceType('corrida');
     updateEstimate();
@@ -303,6 +306,55 @@ document.addEventListener('DOMContentLoaded', async () => {
     showError();
   }
 });
+
+// ============================================================================
+// Tema do motorista (cores definidas pelo Super Admin). Sem cor salva, fica o
+// padrão do :root em booking.html. A cor do texto em cima de cada cor é
+// escolhida pelo contraste (WCAG), pra nunca ficar ilegível.
+// ============================================================================
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function relativeLuminance(hex) {
+  const [r, g, b] = hexToRgb(hex).map(v => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(a, b) {
+  const [l1, l2] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+// Entre as opções, devolve a que tem mais contraste com o fundo informado
+function bestTextColor(bgHex, options) {
+  return options.reduce((best, c) => (contrastRatio(bgHex, c) > contrastRatio(bgHex, best) ? c : best));
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement.style;
+  const primary = theme && HEX_COLOR.test(theme.primary || '') ? theme.primary : null;
+  const background = theme && HEX_COLOR.test(theme.background || '') ? theme.background : null;
+
+  if (primary) {
+    state.brandColor = primary;
+    root.setProperty('--brand-hex', primary);
+    root.setProperty('--brand-rgb', hexToRgb(primary).join(' '));
+  }
+  root.setProperty('--brand-on', bestTextColor(state.brandColor, ['#111111', '#FFFFFF']));
+
+  if (background) {
+    root.setProperty('--booking-bg', background);
+    root.setProperty('--booking-on-bg', bestTextColor(background, ['#176B45', '#111111', '#FFFFFF']));
+    document.body.classList.add('has-custom-bg');
+  }
+}
 
 function showError() {
   document.getElementById('view-loading').classList.add('hidden');
@@ -434,7 +486,7 @@ function initMap() {
       type: 'line',
       source: 'route-line',
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': '#FB4F14', 'line-width': 4 }
+      paint: { 'line-color': state.brandColor, 'line-width': 4 }
     });
     if (pendingRouteUpdate) {
       const args = pendingRouteUpdate;
@@ -472,7 +524,7 @@ function updateRouteMap(originCoords, stopCoordsList, destCoords, geometryCoords
 
   clearMapMarkers();
   addMapPoint(originCoords, '#22C55E'); // verde = origem
-  stopCoordsList.forEach(c => addMapPoint(c, '#FB4F14')); // laranja = parada
+  stopCoordsList.forEach(c => addMapPoint(c, state.brandColor)); // cor principal = parada
   addMapPoint(destCoords, '#EF4444'); // vermelho = destino
 
   // geometryCoords já vem como [lon, lat] (GeoJSON/OSRM) — formato nativo do
