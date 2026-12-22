@@ -743,7 +743,7 @@ function renderIndependentDriversTable() {
   tbody.innerHTML = state.independentDrivers.map(d => `
     <tr>
       <td class="font-semibold text-satext1">${d.name}</td>
-      <td>${d.email}<br><span class="text-[11px] text-satext2">${d.phone || ''}</span></td>
+      <td>${d.phone || ''}<br><span class="text-[11px] text-satext2">${d.email || ''}</span></td>
       <td>${approvalBadge(d.approval_status)}</td>
       <td>${new Date(d.created_at).toLocaleDateString('pt-BR')}</td>
       <td>
@@ -769,7 +769,7 @@ function openDriverPasswordModal(id) {
   const d = state.independentDrivers.find(x => x.id === id);
   if (!d) return;
   state.passwordDriverId = id;
-  document.getElementById('driver-password-who').textContent = `${d.name} — ${d.email}`;
+  document.getElementById('driver-password-who').textContent = `${d.name} — ${d.phone || d.email || ''}`;
   document.getElementById('driver-password-input').value = '';
   const modal = document.getElementById('modal-driver-password');
   modal.classList.remove('hidden');
@@ -861,7 +861,7 @@ function openDriverThemeModal(id) {
   const d = findDriverAnywhere(id);
   if (!d) return;
   state.themeDriverId = id;
-  document.getElementById('driver-theme-who').textContent = `${d.name} — ${d.email}`;
+  document.getElementById('driver-theme-who').textContent = `${d.name} — ${d.phone || d.email || ''}`;
   document.getElementById('driver-theme-preview-name').textContent = d.name;
   renderDriverThemePresets();
   syncDriverThemeInputs('background', d.theme_background_color || DEFAULT_DRIVER_THEME.background);
@@ -954,22 +954,24 @@ async function openDriverReviewModal(id) {
   const vehicle = (res.vehicles || []).find(v => v.is_active) || (res.vehicles || [])[0];
 
   document.getElementById('review-driver-info').innerHTML = `
+    ${d.photo_url ? `<img src="${d.photo_url}" alt="Foto de ${escapeAttr(d.name)}" class="w-20 h-20 rounded-full object-cover border border-surface-border mb-2">` : ''}
     <p class="text-[13px] font-bold text-satext1">${d.name}</p>
-    <p>${d.email}</p>
     <p>${d.phone || ''}</p>
+    <p>${d.email || ''}</p>
     <p>${d.cpf || ''}</p>
     <p>${d.address || ''}</p>
   `;
 
-  document.getElementById('review-cnh-front').src = d.cnh_front || '';
-  document.getElementById('review-cnh-back').src = d.cnh_back || '';
+  showDoc('review-cnh-front', d.cnh_front);
+  showDoc('review-cnh-back', d.cnh_back);
+  document.getElementById('review-cnh-front').closest('div').parentElement.classList.toggle('hidden', !d.cnh_front && !d.cnh_back);
 
   const vehicleSection = document.getElementById('review-vehicle-section');
   if (vehicle) {
     vehicleSection.classList.remove('hidden');
     document.getElementById('review-vehicle-info').textContent = `${vehicle.model} • ${vehicle.plate} • ${vehicle.color}`;
-    document.getElementById('review-vehicle-photo').src = vehicle.photo_url || '';
-    document.getElementById('review-vehicle-crlv').src = vehicle.crlv_url || '';
+    showDoc('review-vehicle-photo', vehicle.photo_url);
+    showDoc('review-vehicle-crlv', vehicle.crlv_url);
   } else {
     vehicleSection.classList.add('hidden');
   }
@@ -1088,7 +1090,7 @@ async function openCompanyDetail(id) {
   if (!res.ok) return showToast(res.error || 'Não foi possível carregar a empresa.');
   const { company, drivers } = res;
   state.companyDrivers = drivers;
-  document.getElementById('company-detail-content').innerHTML = `<h2 class="font-bold text-lg">${escapeHtml(company.name)}</h2><p class="text-sm text-satext2">${escapeHtml(company.admin_name)} · ${escapeHtml(company.plan)}</p><p class="mt-4 text-sm">${drivers.length} motorista(s) vinculado(s)</p><ul class="mt-2 text-sm space-y-1">${drivers.map(d => `<li class="flex items-center justify-between gap-2"><span class="min-w-0 truncate">${escapeHtml(d.name)} — ${escapeHtml(d.email)}</span><button onclick="openDriverThemeModal(${d.id})" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-saborder bg-sabg2 text-satext1 text-[12px] font-semibold hover:border-sagreen hover:text-sagreen transition"><span class="material-symbols-outlined text-sm">palette</span>Cores do link</button></li>`).join('') || '<li class="text-satext2">Nenhum motorista vinculado.</li>'}</ul><div class="flex gap-2 mt-5"><button onclick="handleUpdateCompany(${company.id})" class="sa-btn-secondary rounded-lg px-3 py-2">Editar</button><button onclick="handleCompanyStatus(${company.id}, '${company.status === 'active' ? 'blocked' : 'active'}')" class="sa-btn-secondary rounded-lg px-3 py-2">${company.status === 'active' ? 'Bloquear empresa' : 'Desbloquear empresa'}</button></div>`;
+  document.getElementById('company-detail-content').innerHTML = `<h2 class="font-bold text-lg">${escapeHtml(company.name)}</h2><p class="text-sm text-satext2">${escapeHtml(company.admin_name)} · ${escapeHtml(company.plan)}</p><p class="mt-4 text-sm">${drivers.length} motorista(s) vinculado(s)</p><ul class="mt-2 text-sm space-y-1">${drivers.map(d => `<li class="flex items-center justify-between gap-2"><span class="min-w-0 truncate">${escapeHtml(d.name)} — ${escapeHtml(d.phone || d.email || '')}</span><button onclick="openDriverThemeModal(${d.id})" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-saborder bg-sabg2 text-satext1 text-[12px] font-semibold hover:border-sagreen hover:text-sagreen transition"><span class="material-symbols-outlined text-sm">palette</span>Cores do link</button></li>`).join('') || '<li class="text-satext2">Nenhum motorista vinculado.</li>'}</ul><div class="flex gap-2 mt-5"><button onclick="handleUpdateCompany(${company.id})" class="sa-btn-secondary rounded-lg px-3 py-2">Editar</button><button onclick="handleCompanyStatus(${company.id}, '${company.status === 'active' ? 'blocked' : 'active'}')" class="sa-btn-secondary rounded-lg px-3 py-2">${company.status === 'active' ? 'Bloquear empresa' : 'Desbloquear empresa'}</button></div>`;
   document.getElementById('modal-company-detail').classList.remove('hidden'); document.getElementById('modal-company-detail').classList.add('flex');
 }
 function closeCompanyDetail() { const el = document.getElementById('modal-company-detail'); el.classList.add('hidden'); el.classList.remove('flex'); }
@@ -1105,4 +1107,15 @@ async function handleUpdateCompany(id) {
   const res = await superadminApi.updateCompany(id, { ...company, name: name.trim(), plan: plan.trim(), monthly_fee });
   if (!res.ok) return showToast(res.error || 'Não foi possível atualizar a empresa.');
   showToast('Empresa atualizada.'); await loadCompanies(); openCompanyDetail(id);
+}
+
+// Imagem opcional: some quando o cadastro não tem esse documento (o cadastro novo só pede a foto do motorista).
+function showDoc(id, src) {
+  const el = document.getElementById(id);
+  el.src = src || '';
+  el.classList.toggle('hidden', !src);
+}
+
+function escapeAttr(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

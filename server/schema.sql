@@ -78,6 +78,11 @@ CREATE INDEX IF NOT EXISTS idx_drivers_admin_id ON drivers(admin_id);
 -- Migração idempotente: a tabela já existia antes desses dois campos serem
 -- criados, e "CREATE TABLE IF NOT EXISTS" não adiciona coluna em tabela já
 -- existente — Postgres suporta ADD COLUMN IF NOT EXISTS nativamente.
+-- Cadastro por celular: motorista novo não tem e-mail (o UNIQUE continua valendo para os que têm).
+ALTER TABLE drivers ALTER COLUMN email DROP NOT NULL;
+-- Cadastro enxuto: só nome, celular, senha, foto e carro. CPF, CNH e endereço não são mais pedidos.
+ALTER TABLE drivers ALTER COLUMN cpf DROP NOT NULL;
+ALTER TABLE drivers ADD COLUMN IF NOT EXISTS photo_url TEXT;
 ALTER TABLE drivers ADD COLUMN IF NOT EXISTS terms_version TEXT;
 ALTER TABLE drivers ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
 
@@ -147,6 +152,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
   is_active BOOLEAN NOT NULL DEFAULT true
 );
 CREATE INDEX IF NOT EXISTS idx_vehicles_driver_id ON vehicles(driver_id);
+ALTER TABLE vehicles ALTER COLUMN year DROP NOT NULL;
+ALTER TABLE vehicles ALTER COLUMN fuel_type DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS expenses (
   id SERIAL PRIMARY KEY,

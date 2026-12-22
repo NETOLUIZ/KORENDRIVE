@@ -5,12 +5,32 @@ import { hashPassword, verifyPassword, createSession, publicDriver, requireDrive
 import { withDbContext } from '../middleware/dbContext.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendWhatsAppMessage } from '../utils/evolutionApi.js';
+import { validDriverPhoto } from '../utils/photo.js';
 
 const router = express.Router();
 
 // Sobe esse número toda vez que o texto de Termos/Política mudar de verdade —
 // é o que fica gravado como prova do que a pessoa realmente aceitou.
 const TERMS_VERSION = 'v1-2026-09';
+
+// Celular brasileiro só com dígitos (DDD + número, sem o 55). Devolve null se não
+// parecer um celular/telefone válido. É assim que fica gravado e comparado, pra
+// "(11) 99999-9999", "11999999999" e "+55 11 99999-9999" serem a mesma conta.
+export function normalizePhone(value) {
+  let digits = String(value || '').replace(/\D/g, '');
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) digits = digits.slice(2);
+  return digits.length === 10 || digits.length === 11 ? digits : null;
+}
+
+// Mesma busca do login, da recuperação de senha e da redefinição: e-mail (contas
+// antigas), CPF ou celular — este comparado só pelos dígitos, já que cadastros
+// antigos guardaram o telefone com máscara.
+const FIND_DRIVER_WHERE = `email = $1 OR cpf = $1 OR phone = $1
+  OR (length($2) > 0 AND regexp_replace(phone, '\\D', '', 'g') IN ($2, '55' || $2))`;
+// Se o texto casar com mais de uma conta (um CPF com os mesmos dígitos do celular de outra
+// pessoa), vence a que bate por CPF/e-mail exato.
+const FIND_DRIVER_ORDER = 'ORDER BY (cpf = $1 OR email = $1) DESC, id LIMIT 1';
+const identifierParams = (identifier) => [identifier, normalizePhone(identifier) || ''];
 
 // Login do motorista
 router.post('/login', withDbContext, asyncHandler(async (req, res) => {
@@ -20,8 +40,8 @@ router.post('/login', withDbContext, asyncHandler(async (req, res) => {
   // a política drivers_login_lookup em schema.sql para o porquê disso ser seguro.
   await req.db.query("SELECT set_config('app.bypass_login_rls', 'true', true)");
   const { rows } = await req.db.query(
-    'SELECT * FROM drivers WHERE email = $1 OR cpf = $1 OR phone = $1',
-    [identifier]
+    `SELECT * FROM drivers WHERE ${FIND_DRIVER_WHERE} ${FIND_DRIVER_ORDER}`,
+    identifierParams(identifier)
   );
   const driver = rows[0];
 
@@ -35,10 +55,24 @@ router.post('/login', withDbContext, asyncHandler(async (req, res) => {
 
 // Cadastro Passo 1: Motorista
 router.post('/register', withDbContext, asyncHandler(async (req, res) => {
-  const { name, cpf, phone, email, password, address, cnh_front, cnh_back, admin_ref, terms_accepted } = req.body;
+  const { name: rawName, phone: rawPhone, password, photo_url, admin_ref, terms_accepted } = req.body;
+  const name = String(rawName || '').trim();
 
-  if (!name || !cpf || !phone || !email || !password) {
+  if (!name || !rawPhone || !password) {
     return res.status(400).json({ error: 'Campos obrigatórios faltando' });
+  }
+  if (name.length > 80) {
+    return res.status(400).json({ error: 'Use até 80 caracteres no nome.' });
+  }
+  if (String(password).length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.` });
+  }
+  if (!validDriverPhoto(photo_url)) {
+    return res.status(400).json({ error: 'Envie uma foto sua (JPG, PNG ou WebP).' });
+  }
+  const phone = normalizePhone(rawPhone);
+  if (!phone) {
+    return res.status(400).json({ error: 'Informe o celular com DDD, por exemplo (11) 99999-9999.' });
   }
   if (terms_accepted !== true) {
     return res.status(400).json({ error: 'É necessário aceitar os Termos de Uso e a Política de Privacidade para se cadastrar.' });
@@ -57,14 +91,22 @@ router.post('/register', withDbContext, asyncHandler(async (req, res) => {
   // só o código do servidor liga isso, nunca o cliente.
   await req.db.query("SELECT set_config('app.bypass_login_rls', 'true', true)");
 
+  const { rows: phoneTaken } = await req.db.query(
+    `SELECT 1 FROM drivers WHERE regexp_replace(phone, '\\D', '', 'g') IN ($1, '55' || $1)`,
+    [phone]
+  );
+  if (phoneTaken.length) {
+    return res.status(409).json({ error: 'Já existe um cadastro com esse celular.' });
+  }
+
   const publicSlug = await generateDriverSlug(req.db, name);
   const { hash, salt } = hashPassword(password);
 
   const { rows: driverRows } = await req.db.query(`
-    INSERT INTO drivers (name, cpf, phone, email, password_hash, password_salt, address, cnh_front, cnh_back, status, admin_id, public_slug, terms_version, terms_accepted_at)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'online', $10, $11, $12, now())
+    INSERT INTO drivers (name, phone, password_hash, password_salt, photo_url, status, admin_id, public_slug, terms_version, terms_accepted_at)
+    VALUES ($1, $2, $3, $4, $5, 'online', $6, $7, $8, now())
     RETURNING *
-  `, [name, cpf, phone, email, hash, salt, address || '', cnh_front || '', cnh_back || '', adminId, publicSlug, TERMS_VERSION]);
+  `, [name, phone, hash, salt, photo_url, adminId, publicSlug, TERMS_VERSION]);
 
   const driver = driverRows[0];
 
@@ -75,7 +117,7 @@ router.post('/register', withDbContext, asyncHandler(async (req, res) => {
   await req.db.query(`
     INSERT INTO driver_rates (driver_id, base_fare, km_rate, minute_rate, min_fare, pix_key)
     VALUES ($1, 6.50, 2.75, 0.45, 15.00, $2)
-  `, [driver.id, email]);
+  `, [driver.id, phone]);
 
   const token = await createSession({ driverId: driver.id }, req.db);
   res.json({ success: true, token, driver: publicDriver(driver) });
@@ -107,12 +149,12 @@ const GENERIC_FORGOT_RESPONSE = {
 // Passo 1: pede o código. Aceita e-mail, CPF ou telefone, igual ao login.
 router.post('/forgot-password', withDbContext, asyncHandler(async (req, res) => {
   const identifier = String(req.body.identifier || '').trim();
-  if (!identifier) return res.status(400).json({ error: 'Informe seu e-mail, CPF ou telefone.' });
+  if (!identifier) return res.status(400).json({ error: 'Informe seu celular ou CPF.' });
 
   await req.db.query("SELECT set_config('app.bypass_login_rls', 'true', true)");
   const { rows } = await req.db.query(
-    'SELECT id, name, phone FROM drivers WHERE email = $1 OR cpf = $1 OR phone = $1',
-    [identifier]
+    `SELECT id, name, phone FROM drivers WHERE ${FIND_DRIVER_WHERE} ${FIND_DRIVER_ORDER}`,
+    identifierParams(identifier)
   );
   const driver = rows[0];
   if (!driver) return res.json(GENERIC_FORGOT_RESPONSE);
@@ -160,8 +202,8 @@ router.post('/reset-password', withDbContext, asyncHandler(async (req, res) => {
 
   await req.db.query("SELECT set_config('app.bypass_login_rls', 'true', true)");
   const { rows } = await req.db.query(
-    'SELECT id FROM drivers WHERE email = $1 OR cpf = $1 OR phone = $1',
-    [identifier]
+    `SELECT id FROM drivers WHERE ${FIND_DRIVER_WHERE} ${FIND_DRIVER_ORDER}`,
+    identifierParams(identifier)
   );
   const driver = rows[0];
   if (!driver) return invalid();

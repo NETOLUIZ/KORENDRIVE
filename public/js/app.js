@@ -27,7 +27,6 @@ const state = {
   expenses: [],
   metrics: null,
   rides: [],
-  selectedFuel: 'Flex',
   pendingRides: [],
   // "Cheguei ao local" é só um toggle de tela — não existe rastreamento de
   // GPS real pra detectar chegada, então o próprio motorista confirma.
@@ -37,16 +36,20 @@ const state = {
 // Expor funções globais para os handlers inline do HTML
 window.navigateTo = navigateTo;
 window.handleToggleStatus = handleToggleStatus;
-window.switchLoginMethod = switchLoginMethod;
 window.togglePasswordVisibility = togglePasswordVisibility;
 window.handleLoginSubmit = handleLoginSubmit;
 window.openForgotPassword = openForgotPassword;
 window.handleForgotRequest = handleForgotRequest;
 window.handleForgotResend = handleForgotResend;
 window.handleForgotReset = handleForgotReset;
-window.handleBiometricLogin = handleBiometricLogin;
-window.handleRegisterStep1 = handleRegisterStep1;
-window.handleRegisterStep2 = handleRegisterStep2;
+window.handleRegister = handleRegister;
+window.setHistoryPreset = setHistoryPreset;
+window.applyHistoryDates = applyHistoryDates;
+window.setHistoryStatus = setHistoryStatus;
+window.loadMoreHistory = loadMoreHistory;
+window.handleAddVehicle = handleAddVehicle;
+window.handleDriverPhotoCapture = handleDriverPhotoCapture;
+window.handleProfilePhotoChange = handleProfilePhotoChange;
 window.openExpenseModal = openExpenseModal;
 window.closeExpenseModal = closeExpenseModal;
 window.handleNewExpenseSubmit = handleNewExpenseSubmit;
@@ -60,9 +63,6 @@ window.openRideModal = openRideModal;
 window.closeRideModal = closeRideModal;
 window.handleNewRideSubmit = handleNewRideSubmit;
 window.handleLogout = handleLogout;
-window.handleCnhCapture = handleCnhCapture;
-window.handleVehiclePhotoCapture = handleVehiclePhotoCapture;
-window.handleCrlvCapture = handleCrlvCapture;
 window.handleExportData = handleExportData;
 window.openDeleteAccountModal = openDeleteAccountModal;
 window.closeDeleteAccountModal = closeDeleteAccountModal;
@@ -76,8 +76,6 @@ window.openWazeNavigation = openWazeNavigation;
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', async () => {
-  setupFuelSelector();
-  setupCepLookup();
   initRideAddressAutocomplete();
 
   const ref = new URLSearchParams(location.search).get('ref');
@@ -265,7 +263,7 @@ function navigateTo(screenId) {
 
   // Atualizar bottom dock navigation
   const bottomNav = document.getElementById('app-bottom-nav');
-  const mainScreens = ['cockpit', 'expenses', 'rides', 'profile'];
+  const mainScreens = ['cockpit', 'expenses', 'rides', 'history', 'profile'];
   
   if (mainScreens.includes(screenId)) {
     bottomNav.classList.remove('hidden');
@@ -286,6 +284,7 @@ function navigateTo(screenId) {
   // Recarregar dados se entrar nas telas relevantes
   if (screenId === 'expenses') loadExpenses();
   if (screenId === 'rides') loadRidesAndRates();
+  if (screenId === 'history') openHistory();
   if (screenId === 'profile') loadProfile();
   if (screenId === 'pending-approval') updatePendingApprovalUI();
 }
@@ -383,7 +382,7 @@ function updateCockpitUI() {
   if (driverNameEl) driverNameEl.textContent = d.name;
 
   const avatarEl = document.getElementById('cockpit-avatar-initials');
-  if (avatarEl) avatarEl.textContent = getInitials(d.name);
+  setAvatar(avatarEl, d);
 
   const categoryEl = document.getElementById('cockpit-category-badge');
   if (categoryEl) categoryEl.textContent = d.category || 'Novato';
@@ -425,7 +424,7 @@ function updateProfileUI() {
   if (nameEl) nameEl.textContent = d.name;
 
   const avatarEl = document.getElementById('profile-avatar-initials');
-  if (avatarEl) avatarEl.textContent = getInitials(d.name);
+  setAvatar(avatarEl, d);
 
   const categoryEl = document.getElementById('profile-category-badge');
   if (categoryEl) categoryEl.textContent = d.category || 'Novato';
@@ -485,26 +484,6 @@ async function handleToggleStatus() {
     }
   } catch (err) {
     showToast('Erro ao alternar status.');
-  }
-}
-
-// Métodos de Login
-function switchLoginMethod(method) {
-  const btnEmail = document.getElementById('login-tab-email');
-  const btnSms = document.getElementById('login-tab-sms');
-  const fieldPwd = document.getElementById('login-field-password');
-  const inputId = document.getElementById('login-input-id');
-
-  if (method === 'email') {
-    btnEmail.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-brand text-black shadow transition';
-    btnSms.className = 'flex-1 py-2 text-xs font-medium text-slate-400 hover:text-white transition';
-    fieldPwd.classList.remove('hidden');
-    inputId.placeholder = 'seu.email@exemplo.com ou CPF';
-  } else {
-    btnSms.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-brand text-black shadow transition';
-    btnEmail.className = 'flex-1 py-2 text-xs font-medium text-slate-400 hover:text-white transition';
-    fieldPwd.classList.add('hidden');
-    inputId.placeholder = 'Digite seu número com DDD (ex: 11 98765-4321)';
   }
 }
 
@@ -611,139 +590,6 @@ async function handleForgotReset(event) {
   }
 }
 
-function handleBiometricLogin() {
-  showToast('Biometria reconhecida com sucesso!');
-  setTimeout(() => navigateTo('cockpit'), 500);
-}
-
-// Busca automática de endereço via CEP (ViaCEP)
-function setupCepLookup() {
-  const cepInput = document.getElementById('reg-cep');
-  if (!cepInput) return;
-
-  cepInput.addEventListener('input', () => {
-    let digits = cepInput.value.replace(/\D/g, '').slice(0, 8);
-    cepInput.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
-  });
-
-  cepInput.addEventListener('blur', async () => {
-    const digits = cepInput.value.replace(/\D/g, '');
-    const statusEl = document.getElementById('cep-status');
-    const errorEl = document.getElementById('cep-error');
-    errorEl.classList.add('hidden');
-
-    if (digits.length !== 8) return;
-
-    statusEl.textContent = 'Buscando...';
-    statusEl.classList.remove('hidden');
-
-    try {
-      const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
-      const data = await res.json();
-
-      if (data.erro) {
-        errorEl.classList.remove('hidden');
-      } else {
-        document.getElementById('reg-street').value = data.logradouro || '';
-        document.getElementById('reg-neighborhood').value = data.bairro || '';
-        document.getElementById('reg-city').value = data.localidade || '';
-        document.getElementById('reg-state').value = data.uf || '';
-        document.getElementById('reg-number').focus();
-      }
-    } catch (err) {
-      errorEl.classList.remove('hidden');
-    } finally {
-      statusEl.classList.add('hidden');
-    }
-  });
-}
-
-// Redimensiona/comprime uma foto antes de guardar — uma foto de celular direto
-// da câmera pode ter vários MB, e isso viajaria inteiro em toda consulta de
-// perfil depois. 900px de largura é de sobra pra leitura de documentos.
-function resizeImageFile(file, maxWidth = 900, quality = 0.75) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-// Captura de foto da CNH (câmera no celular, ou seletor de arquivo no desktop)
-async function handleCnhCapture(event, side) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-
-  const dataUrl = await resizeImageFile(file);
-  state[side === 'front' ? 'cnhFrontData' : 'cnhBackData'] = dataUrl;
-
-  const preview = document.getElementById(`cnh-${side}-preview`);
-  preview.src = dataUrl;
-  preview.classList.remove('hidden');
-  document.getElementById(`cnh-${side}-placeholder`).classList.add('hidden');
-  const badge = document.getElementById(`cnh-${side}-badge`);
-  badge.classList.remove('hidden');
-  badge.classList.add('flex');
-
-  showToast('Foto capturada com sucesso!');
-}
-
-// Captura de foto do veículo
-async function handleVehiclePhotoCapture(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-
-  const dataUrl = await resizeImageFile(file);
-  state.vehiclePhotoData = dataUrl;
-
-  const preview = document.getElementById('vehicle-photo-preview');
-  preview.src = dataUrl;
-  preview.classList.remove('hidden');
-  document.getElementById('vehicle-photo-placeholder').classList.add('hidden');
-  const badge = document.getElementById('vehicle-photo-badge');
-  badge.classList.remove('hidden');
-  badge.classList.add('flex');
-
-  showToast('Foto do veículo anexada!');
-}
-
-// Anexar o CRLV (foto ou PDF)
-async function handleCrlvCapture(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-
-  if (file.type.startsWith('image/')) {
-    state.crlvData = await resizeImageFile(file);
-  } else {
-    state.crlvData = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  document.getElementById('crlv-status-text').textContent = file.name;
-  const badge = document.getElementById('crlv-badge');
-  badge.classList.remove('hidden');
-  badge.classList.add('flex');
-
-  showToast('CRLV anexado com sucesso!');
-}
-
 // Exibir erro fixo destacado no formulário de cadastro
 function showRegisterError(element, message) {
   if (element) {
@@ -756,141 +602,186 @@ function showRegisterError(element, message) {
   }
 }
 
-// Cadastro Passo 1
-async function handleRegisterStep1(event) {
-  event.preventDefault();
-  const errorEl = document.getElementById('register-step1-error');
-  if (errorEl) errorEl.classList.add('hidden');
-
-  const termsAccepted = document.getElementById('reg-terms-accept').checked;
-  if (!termsAccepted) {
-    const msg = 'É necessário aceitar os Termos de Uso e a Política de Privacidade para prosseguir.';
-    showRegisterError(errorEl, msg);
-    showToast(msg);
-    return;
-  }
-
-  const name = document.getElementById('reg-name').value.trim();
-  const cpf = document.getElementById('reg-cpf').value.trim();
-  const phone = document.getElementById('reg-phone').value.trim();
-  const email = document.getElementById('reg-email').value.trim();
-  const password = document.getElementById('reg-pwd').value;
-
-  if (!name || !cpf || !phone || !email || !password) {
-    const msg = 'Por favor, preencha todos os campos obrigatórios.';
-    showRegisterError(errorEl, msg);
-    showToast(msg);
-    return;
-  }
-
-  const street = document.getElementById('reg-street').value.trim();
-  const number = document.getElementById('reg-number').value.trim();
-  const neighborhood = document.getElementById('reg-neighborhood').value.trim();
-  const city = document.getElementById('reg-city').value.trim();
-  const stateUf = document.getElementById('reg-state').value.trim();
-  const cep = document.getElementById('reg-cep').value.trim();
-
-  const address = street ? `${street}, ${number} - ${neighborhood}, ${city} - ${stateUf}, ${cep}` : '';
-
-  showToast('Dados salvos! Avançando para o veículo...');
-  state.pendingRegistration = {
-    name, cpf, phone, email, password, address,
-    cnh_front: state.cnhFrontData || '',
-    cnh_back: state.cnhBackData || '',
-    admin_ref: state.adminRefToken || null,
-    terms_accepted: true
-  };
-  navigateTo('register-step2');
-}
-
-// Seletor de combustível
-function setupFuelSelector() {
-  document.querySelectorAll('.fuel-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.fuel-btn').forEach(b => {
-        b.className = 'fuel-btn py-2 text-xs font-medium rounded-lg bg-surface-card text-slate-300 border border-surface-border';
-      });
-      btn.className = 'fuel-btn py-2 text-xs font-semibold rounded-lg bg-brand text-black border border-brand';
-      state.selectedFuel = btn.dataset.fuel;
-    });
+// Foto do motorista: recorte quadrado centralizado, reduzido pra 400px e comprimido.
+// Ela viaja no JSON do perfil e da página pública do link, então precisa ser leve.
+function squarePhotoFile(file, size = 400, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const side = Math.min(img.width, img.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = Math.min(size, side);
+        canvas.getContext('2d').drawImage(
+          img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height
+        );
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Não foi possível ler essa imagem. Tente outra foto (JPG ou PNG).'));
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
 }
 
-// Cadastro Passo 2
-async function handleRegisterStep2(event) {
+// Escolha da foto no cadastro (câmera ou galeria)
+async function handleDriverPhotoCapture(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    state.driverPhotoData = await squarePhotoFile(file);
+  } catch (err) {
+    showToast(err.message || 'Não foi possível usar essa foto.');
+    return;
+  }
+  const preview = document.getElementById('reg-photo-preview');
+  preview.src = state.driverPhotoData;
+  preview.classList.remove('hidden');
+  document.getElementById('reg-photo-placeholder').classList.add('hidden');
+  document.getElementById('reg-photo-label').textContent = 'Foto escolhida — toque para trocar';
+}
+
+// Troca a foto depois de cadastrado (toque no avatar do Perfil)
+async function handleProfilePhotoChange(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const photo = await squarePhotoFile(file);
+    const res = await api.updatePhoto(photo);
+    if (!res.success) return showToast(res.error || 'Não foi possível salvar a foto.');
+    state.driver.photo_url = res.photo_url;
+    updateProfileUI();
+    updateCockpitUI();
+    showToast('Foto atualizada! O passageiro já vê a nova foto no seu link.');
+  } catch (err) {
+    showToast(err.message || 'Não foi possível salvar a foto.');
+  }
+}
+
+// Mostra a foto no avatar; sem foto, as iniciais.
+function setAvatar(el, driver) {
+  if (!el) return;
+  el.textContent = '';
+  if (driver.photo_url) {
+    const img = document.createElement('img');
+    img.src = driver.photo_url;
+    img.alt = driver.name;
+    img.className = 'w-full h-full object-cover';
+    el.appendChild(img);
+  } else {
+    el.textContent = getInitials(driver.name);
+  }
+}
+
+// Normaliza o que a pessoa digitou na placa (ABC-1D23 → ABC1D23)
+const cleanPlate = (value) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const PLATE_PATTERN = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/;
+
+async function afterAuth() {
+  await loadInitialData();
+  const screen = decidePostAuthScreen(state.driver);
+  navigateTo(screen);
+  if (screen === 'cockpit') startPendingRidesPolling();
+}
+
+// Cadastro em uma tela só: foto, nome, celular, senha e carro
+async function handleRegister(event) {
+  event.preventDefault();
+  const errorEl = document.getElementById('register-error');
+  const submitBtn = document.getElementById('btn-submit-register');
+  errorEl.classList.add('hidden');
+  const fail = (msg) => { showRegisterError(errorEl, msg); showToast(msg); };
+
+  if (!document.getElementById('reg-terms-accept').checked) {
+    return fail('É necessário aceitar os Termos de Uso e a Política de Privacidade para prosseguir.');
+  }
+  if (!state.driverPhotoData) return fail('Escolha uma foto sua. É ela que o passageiro vê no seu link.');
+
+  const name = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const password = document.getElementById('reg-pwd').value;
+  const plate = cleanPlate(document.getElementById('reg-plate').value);
+  const model = document.getElementById('reg-model').value.trim();
+  const color = document.getElementById('reg-color').value.trim();
+
+  if (!name || !phone || !password || !plate || !model || !color) return fail('Por favor, preencha todos os campos.');
+  if (password.length < 6) return fail('A senha precisa ter pelo menos 6 caracteres.');
+  if (!PLATE_PATTERN.test(plate)) return fail('Placa inválida. Use o formato ABC1D23 ou ABC1234.');
+
+  const originalBtnHtml = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = `
+    <span class="inline-block w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
+    <span>Criando sua conta...</span>
+  `;
+
+  try {
+    const regRes = await api.registerDriver({
+      name, phone, password,
+      photo_url: state.driverPhotoData,
+      admin_ref: state.adminRefToken || null,
+      terms_accepted: true
+    });
+    if (!regRes.success) return fail(regRes.error || 'Erro ao criar a conta.');
+    state.driver = regRes.driver;
+
+    // A sessão já existe (o cadastro devolve o token), então o carro entra na mesma conta.
+    const vehRes = await api.registerVehicle({ plate, model, color });
+    if (vehRes && (vehRes.success || vehRes.vehicle)) {
+      showToast('Cadastro concluído com sucesso!');
+    } else {
+      showToast('Conta criada, mas o carro não foi salvo. Adicione em Perfil > Veículos.');
+    }
+    await afterAuth();
+  } catch (err) {
+    console.error('Erro detalhado no cadastro:', err);
+    fail(err.message || 'Erro inesperado ao concluir o cadastro. Verifique a conexão com o servidor.');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalBtnHtml;
+  }
+}
+
+// Adicionar outro carro (Perfil > Veículos > Adicionar)
+async function handleAddVehicle(event) {
   event.preventDefault();
   const errorEl = document.getElementById('register-step2-error');
   const submitBtn = document.getElementById('btn-submit-step2');
-  if (errorEl) errorEl.classList.add('hidden');
+  errorEl.classList.add('hidden');
 
-  const plate = document.getElementById('reg-veh-plate').value.trim().toUpperCase();
+  const plate = cleanPlate(document.getElementById('reg-veh-plate').value);
   const model = document.getElementById('reg-veh-model').value.trim();
-  const year = document.getElementById('reg-veh-year').value.trim();
   const color = document.getElementById('reg-veh-color').value.trim();
 
-  if (!plate || !model) {
-    const msg = 'Por favor, informe a placa e o modelo do veículo.';
+  if (!PLATE_PATTERN.test(plate)) {
+    const msg = 'Placa inválida. Use o formato ABC1D23 ou ABC1234.';
     showRegisterError(errorEl, msg);
-    showToast(msg);
-    return;
+    return showToast(msg);
+  }
+  if (!model || !color) {
+    const msg = 'Informe o modelo e a cor do carro.';
+    showRegisterError(errorEl, msg);
+    return showToast(msg);
   }
 
-  // Estado de carregamento no botão
-  const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = `
-      <span class="inline-block w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
-      <span>Concluindo cadastro...</span>
-    `;
-  }
-
+  submitBtn.disabled = true;
   try {
-    // Se havia registro de motorista pendente
-    if (state.pendingRegistration) {
-      const regRes = await api.registerDriver(state.pendingRegistration);
-      if (!regRes.success) {
-        const errorMsg = regRes.error || 'Erro ao cadastrar motorista.';
-        showRegisterError(errorEl, errorMsg);
-        showToast(errorMsg);
-        return;
-      }
-      state.driver = regRes.driver;
-      state.pendingRegistration = null;
-    }
-
-    // Cadastrar veículo (usa a sessão autenticada do motorista recém-criado)
-    const vehRes = await api.registerVehicle({
-      plate,
-      model,
-      year: year ? parseInt(year, 10) : 2024,
-      color: color || 'Prata',
-      fuel_type: state.selectedFuel || 'Flex',
-      photo_url: state.vehiclePhotoData || '',
-      crlv_url: state.crlvData || ''
-    });
-
-    if (vehRes && (vehRes.success || vehRes.vehicle)) {
-      showToast('Cadastro concluído com sucesso!');
+    const res = await api.registerVehicle({ plate, model, color });
+    if (res && (res.success || res.vehicle)) {
+      showToast('Veículo adicionado!');
+      event.target.reset();
       await loadInitialData();
-      const screen = decidePostAuthScreen(state.driver);
-      navigateTo(screen);
-      if (screen === 'cockpit') startPendingRidesPolling();
+      navigateTo('profile');
     } else {
-      const errorMsg = (vehRes && vehRes.error) ? vehRes.error : 'Erro ao cadastrar veículo.';
-      showRegisterError(errorEl, errorMsg);
-      showToast(errorMsg);
+      const msg = (res && res.error) || 'Erro ao cadastrar veículo.';
+      showRegisterError(errorEl, msg);
+      showToast(msg);
     }
-  } catch (err) {
-    console.error('Erro detalhado no cadastro:', err);
-    const errorMsg = err.message || 'Erro inesperado ao concluir o cadastro. Verifique a conexão com o servidor.';
-    showRegisterError(errorEl, errorMsg);
-    showToast(errorMsg);
   } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = originalBtnHtml;
-    }
+    submitBtn.disabled = false;
   }
 }
 
@@ -993,43 +884,196 @@ async function loadRidesAndRates() {
 
     applyDriverPermissionsUI();
     calculateSimulation();
-
-    // Renderizar corridas
-    const listEl = document.getElementById('rides-list');
-    listEl.innerHTML = '';
-
-    data.rides.forEach(r => {
-      const item = document.createElement('div');
-      item.className = 'p-3 rounded-xl bg-surface-subtle border border-surface-border space-y-1.5';
-      const isWhatsApp = r.passenger_phone || r.notes;
-
-      item.innerHTML = `
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${isWhatsApp ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-brand/10 text-brand border border-brand/30'}">
-              ${isWhatsApp ? 'Particular WhatsApp' : 'App korenDriver'}
-            </span>
-            <span class="text-xs font-bold text-white">${r.passenger_name}</span>
-          </div>
-          <span class="text-xs font-extrabold text-brand">R$ ${r.fare.toFixed(2).replace('.', ',')}</span>
-        </div>
-        <div class="text-[10px] text-slate-400 flex flex-col gap-0.5">
-          <div class="flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-            <span>${r.origin}</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
-            <span>${r.destination}</span>
-          </div>
-        </div>
-      `;
-      listEl.appendChild(item);
-    });
   } catch (err) {
     console.error('Erro ao buscar corridas:', err);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Histórico de viagens (filtro por data)
+// ---------------------------------------------------------------------------
+const TZ = 'America/Sao_Paulo';
+const HISTORY_PAGE = 30;
+const hist = { from: '', to: '', preset: '7d', status: 'completed', items: [], days: {}, offset: 0, loading: false };
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => `R$ ${Number(n || 0).toFixed(2).replace('.', ',')}`;
+
+// "Hoje" sempre no fuso de Fortaleza, não no relógio do aparelho (AAAA-MM-DD).
+const todayStr = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+function addDays(day, delta) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+const formatDay = (day) => {
+  const label = new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+  if (day === todayStr()) return `Hoje · ${label}`;
+  if (day === addDays(todayStr(), -1)) return `Ontem · ${label}`;
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+const formatMinutes = (min) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`;
+
+function historyRange(preset) {
+  const today = todayStr();
+  switch (preset) {
+    case 'today': return [today, today];
+    case 'yesterday': return [addDays(today, -1), addDays(today, -1)];
+    case '30d': return [addDays(today, -29), today];
+    case 'month': return [`${today.slice(0, 8)}01`, today];
+    default: return [addDays(today, -6), today];
+  }
+}
+
+function paintHistoryControls() {
+  document.querySelectorAll('.history-chip').forEach((btn) => {
+    const on = btn.dataset.preset === hist.preset;
+    btn.className = 'history-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ' +
+      (on ? 'bg-brand text-black border-brand' : 'bg-surface-card text-slate-300 border-surface-border hover:text-white');
+  });
+  document.querySelectorAll('.history-status').forEach((btn) => {
+    const on = btn.dataset.status === hist.status;
+    btn.className = 'history-status py-1.5 text-xs font-semibold rounded-lg transition ' +
+      (on ? 'bg-brand text-black' : 'text-slate-400 hover:text-white');
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const from = document.getElementById('history-from');
+  const to = document.getElementById('history-to');
+  from.value = hist.from;
+  to.value = hist.to;
+  from.max = to.max = todayStr();
+}
+
+function setHistoryPreset(preset) {
+  hist.preset = preset;
+  [hist.from, hist.to] = historyRange(preset);
+  loadHistory();
+}
+
+function applyHistoryDates() {
+  const from = document.getElementById('history-from').value;
+  const to = document.getElementById('history-to').value;
+  if (!from || !to) return;
+  hist.preset = '';
+  hist.from = from;
+  hist.to = to;
+  loadHistory();
+}
+
+function setHistoryStatus(status) {
+  hist.status = status;
+  loadHistory();
+}
+
+async function loadHistory() {
+  hist.offset = 0;
+  hist.items = [];
+  hist.days = {};
+  await fetchHistoryPage(true);
+}
+
+async function loadMoreHistory() {
+  await fetchHistoryPage(false);
+}
+
+async function fetchHistoryPage(reset) {
+  if (hist.loading) return;
+  hist.loading = true;
+  paintHistoryControls();
+  const errorEl = document.getElementById('history-error');
+  errorEl.classList.add('hidden');
+  try {
+    const res = await api.getRideHistory({ from: hist.from, to: hist.to, status: hist.status, limit: HISTORY_PAGE, offset: hist.offset });
+    if (res.error) {
+      errorEl.textContent = res.error;
+      errorEl.classList.remove('hidden');
+      return;
+    }
+    hist.items = reset ? res.items : hist.items.concat(res.items);
+    hist.offset = hist.items.length;
+    hist.days = Object.fromEntries(res.days.map((d) => [d.day, d]));
+    renderHistory(res);
+  } finally {
+    hist.loading = false;
+  }
+}
+
+function renderHistory(res) {
+  const s = res.summary;
+  document.getElementById('history-earnings').textContent = money(s.earnings);
+  document.getElementById('history-rides').textContent = s.rides;
+  document.getElementById('history-average').textContent = money(s.average_fare);
+  document.getElementById('history-km').textContent = `${s.km} km · ${formatMinutes(s.minutes)}`;
+  const cancelledEl = document.getElementById('history-cancelled');
+  cancelledEl.textContent = `${s.cancelled} corrida${s.cancelled === 1 ? '' : 's'} cancelada${s.cancelled === 1 ? '' : 's'} no período`;
+  cancelledEl.classList.toggle('hidden', !s.cancelled);
+
+  const listEl = document.getElementById('history-list');
+  listEl.innerHTML = '';
+  let currentDay = '';
+  let group = null;
+  for (const r of hist.items) {
+    if (r.day !== currentDay) {
+      currentDay = r.day;
+      const totals = hist.days[r.day];
+      group = document.createElement('div');
+      group.className = 'space-y-2';
+      group.innerHTML = `
+        <div class="flex items-baseline justify-between px-1">
+          <h3 class="text-xs font-bold text-white">${escapeHtml(formatDay(r.day))}</h3>
+          <span class="text-[10px] text-slate-400">${totals ? `${totals.rides} corrida${totals.rides === 1 ? '' : 's'} · <strong class="text-brand">${money(totals.earnings)}</strong>` : ''}</span>
+        </div>`;
+      listEl.appendChild(group);
+    }
+    group.appendChild(historyCard(r));
+  }
+
+  document.getElementById('history-empty').classList.toggle('hidden', hist.items.length > 0);
+  document.getElementById('history-more').classList.toggle('hidden', !res.hasMore);
+}
+
+function historyCard(r) {
+  const cancelled = r.status === 'cancelled';
+  const time = new Date(r.event_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  const meta = [`${time}`, r.distance_km ? `${Number(r.distance_km).toFixed(1)} km` : '', r.duration_min ? `${r.duration_min} min` : ''].filter(Boolean).join(' · ');
+  const item = document.createElement('div');
+  item.className = 'p-3 rounded-xl bg-surface-subtle border border-surface-border space-y-1.5' + (cancelled ? ' opacity-70' : '');
+  item.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-xs font-bold text-white truncate">${escapeHtml(r.passenger_name)}</span>
+        ${cancelled ? '<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/30 shrink-0">Cancelada</span>' : ''}
+      </div>
+      <span class="text-xs font-extrabold ${cancelled ? 'text-slate-400 line-through' : 'text-brand'} shrink-0">${money(r.fare)}</span>
+    </div>
+    <div class="text-[10px] text-slate-400 flex flex-col gap-0.5">
+      <div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span><span class="truncate">${escapeHtml(r.origin)}</span></div>
+      <div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-brand shrink-0"></span><span class="truncate">${escapeHtml(r.destination)}</span></div>
+    </div>
+    <p class="text-[10px] text-slate-500">${escapeHtml(meta)}</p>`;
+  return item;
+}
+
+function openHistory() {
+  if (!hist.from) [hist.from, hist.to] = historyRange(hist.preset);
+  loadHistory();
+}
+
+// Vira o dia com o app aberto: busca os números de hoje de novo (zerados).
+let lastSeenDay = todayStr();
+function refreshOnNewDay() {
+  const today = todayStr();
+  if (today === lastSeenDay || !state.driver) return;
+  lastSeenDay = today;
+  loadInitialData();
+  if (state.currentScreen === 'history') {
+    hist.preset = hist.preset || '7d';
+    if (hist.preset) [hist.from, hist.to] = historyRange(hist.preset);
+    loadHistory();
+  }
+}
+setInterval(refreshOnNewDay, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshOnNewDay(); });
 
 // Salvar Tarifas
 async function handleSaveRates(event) {
@@ -1126,7 +1170,7 @@ function renderProfileVehicles() {
           </div>
           <div>
             <p class="text-xs font-bold text-white">${v.model}</p>
-            <p class="text-[10px] text-slate-400">${v.plate} • ${v.year} • ${v.fuel_type}</p>
+            <p class="text-[10px] text-slate-400">${[v.plate, v.color, v.year, v.fuel_type].filter(Boolean).join(' • ')}</p>
           </div>
         </div>
         ${v.is_active 

@@ -1,8 +1,32 @@
-// Atualiza os números do Cockpit (Ganhos de Hoje) quando uma corrida é
-// concluída de verdade. "Hoje" se auto-reseta sozinho: se a última
-// atualização não foi hoje, começa do zero em vez de acumular (CASE
-// compara today_stats_date com CURRENT_DATE) — sem precisar de um job
-// de meia-noite rodando à parte.
+// Fuso do "dia" do motorista. O banco roda em UTC; sem isso o dia virava às 21h.
+export const TZ = 'America/Sao_Paulo';
+
+// Números de "hoje" do Cockpit, calculados direto das corridas concluídas.
+// Antes eram contadores gravados no motorista que só zeravam quando a próxima
+// corrida do dia seguinte terminava — quem abria o app de manhã ainda via os
+// valores de ontem. Calculando na leitura, a virada da meia-noite é automática.
+export async function getTodayStats(db, driverId) {
+  const { rows } = await db.query(`
+    SELECT COALESCE(SUM(fare), 0) AS earnings,
+           COUNT(*) AS rides,
+           COALESCE(SUM(distance_km), 0) AS km,
+           COALESCE(SUM(duration_min), 0) AS minutes
+    FROM rides
+    WHERE driver_id = $1 AND status = 'completed'
+      AND (COALESCE(completed_at, created_at) AT TIME ZONE $2)::date = (now() AT TIME ZONE $2)::date
+  `, [driverId, TZ]);
+  const r = rows[0];
+  const minutes = Number(r.minutes);
+  return {
+    today_earnings: Number(r.earnings),
+    today_rides: Number(r.rides),
+    km_driven: Math.round(Number(r.km) * 10) / 10,
+    today_hours: `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+  };
+}
+
+// Mantido por compatibilidade: os contadores gravados no motorista não são mais
+// a fonte do Cockpit (ver getTodayStats), mas continuam sendo atualizados.
 export async function applyCompletedRideStats(db, driverId, fare, distanceKm) {
   await db.query(`
     UPDATE drivers SET

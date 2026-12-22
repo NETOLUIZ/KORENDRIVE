@@ -117,8 +117,9 @@
     <div id="step-1" class="hidden w-full max-w-md mx-auto px-4 py-6 space-y-4 fade-in">
       <div class="theme-card bg-gradient-to-br from-surface-card to-[#F9F8EF] p-4 rounded-xl border border-surface-border">
         <div class="flex items-center gap-3">
-          <div class="w-14 h-14 rounded-xl bg-brand/15 border border-brand/40 flex items-center justify-center text-brand shrink-0">
-            <span class="material-symbols-outlined text-3xl">account_circle</span>
+          <div id="driver-photo-box" class="w-20 h-20 rounded-full bg-brand/15 border-2 border-brand/50 overflow-hidden flex items-center justify-center text-brand shrink-0">
+            <img id="driver-photo" alt="" class="hidden w-full h-full object-cover">
+            <span id="driver-photo-fallback" class="material-symbols-outlined text-5xl">account_circle</span>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">

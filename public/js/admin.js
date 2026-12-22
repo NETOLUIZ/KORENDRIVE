@@ -183,22 +183,24 @@ async function openDriverReviewModal(id) {
   const vehicle = (res.vehicles || []).find(v => v.is_active) || (res.vehicles || [])[0];
 
   document.getElementById('review-driver-info').innerHTML = `
+    ${d.photo_url ? `<img src="${d.photo_url}" alt="Foto de ${escapeAttr(d.name)}" class="w-20 h-20 rounded-full object-cover border border-surface-border mb-2">` : ''}
     <p class="text-sm font-bold text-slate-900">${d.name}</p>
-    <p>${d.email}</p>
     <p>${d.phone || ''}</p>
+    <p>${d.email || ''}</p>
     <p>${d.cpf || ''}</p>
     <p>${d.address || ''}</p>
   `;
 
-  document.getElementById('review-cnh-front').src = d.cnh_front || '';
-  document.getElementById('review-cnh-back').src = d.cnh_back || '';
+  showDoc('review-cnh-front', d.cnh_front);
+  showDoc('review-cnh-back', d.cnh_back);
+  document.getElementById('review-cnh-front').closest('div').parentElement.classList.toggle('hidden', !d.cnh_front && !d.cnh_back);
 
   const vehicleSection = document.getElementById('review-vehicle-section');
   if (vehicle) {
     vehicleSection.classList.remove('hidden');
     document.getElementById('review-vehicle-info').textContent = `${vehicle.model} • ${vehicle.plate} • ${vehicle.color}`;
-    document.getElementById('review-vehicle-photo').src = vehicle.photo_url || '';
-    document.getElementById('review-vehicle-crlv').src = vehicle.crlv_url || '';
+    showDoc('review-vehicle-photo', vehicle.photo_url);
+    showDoc('review-vehicle-crlv', vehicle.crlv_url);
   } else {
     vehicleSection.classList.add('hidden');
   }
@@ -277,4 +279,15 @@ function showToast(msg) {
       toast.classList.add('opacity-0', '-translate-y-4');
     }, 2800);
   }
+}
+
+// Imagem opcional: some quando o cadastro não tem esse documento (o cadastro novo só pede a foto do motorista).
+function showDoc(id, src) {
+  const el = document.getElementById(id);
+  el.src = src || '';
+  el.classList.toggle('hidden', !src);
+}
+
+function escapeAttr(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

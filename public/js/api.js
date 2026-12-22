@@ -136,6 +136,10 @@ export const api = {
     return authFetch('/vehicles');
   },
 
+  async updatePhoto(photoUrl) {
+    return authFetch('/driver/photo', { method: 'PUT', body: JSON.stringify({ photo_url: photoUrl }) });
+  },
+
   async registerVehicle(data) {
     return authFetch('/vehicles', { method: 'POST', body: JSON.stringify(data) });
   },
@@ -154,6 +158,11 @@ export const api = {
 
   async getRidesAndRates() {
     return authFetch('/rides');
+  },
+
+  async getRideHistory({ from, to, status, limit, offset }) {
+    const query = new URLSearchParams({ from, to, status, limit, offset });
+    return authFetch(`/rides/history?${query}`);
   },
 
   async getWeekSummary() {

@@ -2,7 +2,7 @@ import express from 'express';
 import { requireDriver, requireApprovedDriver } from '../middleware/auth.js';
 import { withDbContext } from '../middleware/dbContext.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { applyCompletedRideStats } from '../utils/driverStats.js';
+import { applyCompletedRideStats, TZ } from '../utils/driverStats.js';
 
 const router = express.Router();
 
@@ -60,6 +60,77 @@ router.get('/week-summary', requireDriver, requireApprovedDriver, withDbContext,
   `, [req.driver.id]);
 
   res.json({ count: Number(rows[0].count), total: Number(rows[0].total) });
+}));
+
+// Histórico de corridas com filtro de datas (dias no fuso de Fortaleza, inclusive nas duas pontas).
+// ?from=AAAA-MM-DD&to=AAAA-MM-DD&status=completed|cancelled|all&limit=30&offset=0
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = (v) => DAY.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().startsWith(v);
+
+router.get('/history', requireDriver, requireApprovedDriver, withDbContext, asyncHandler(async (req, res) => {
+  const { rows: todayRows } = await req.db.query('SELECT (now() AT TIME ZONE $1)::date::text AS today', [TZ]);
+  const today = todayRows[0].today;
+  const to = req.query.to ?? today;
+  const from = req.query.from ?? (await req.db.query("SELECT ($1::date - 6)::text AS d", [to])).rows[0].d;
+
+  if (!validDay(from) || !validDay(to)) return res.status(400).json({ error: 'Datas inválidas. Use o formato AAAA-MM-DD.' });
+  if (from > to) return res.status(400).json({ error: 'A data inicial não pode ser depois da final.' });
+  const spanDays = (Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000;
+  if (spanDays > 366) return res.status(400).json({ error: 'Escolha um período de até 1 ano.' });
+
+  const status = ['completed', 'cancelled', 'all'].includes(req.query.status) ? req.query.status : 'completed';
+  const statuses = status === 'all' ? ['completed', 'cancelled'] : [status];
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 30, 1), 100);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+
+  // Corrida concluída conta no dia em que terminou; cancelada, no dia em que foi pedida.
+  const base = `
+    FROM rides
+    WHERE driver_id = $1 AND status IN ('completed', 'cancelled')
+      AND (COALESCE(completed_at, created_at) AT TIME ZONE $2)::date BETWEEN $3::date AND $4::date`;
+  const params = [req.driver.id, TZ, from, to];
+
+  const [{ rows: summaryRows }, { rows: days }, { rows: items }, { rows: totalRows }] = await Promise.all([
+    req.db.query(`
+      SELECT COUNT(*) FILTER (WHERE status = 'completed') AS rides,
+             COALESCE(SUM(fare) FILTER (WHERE status = 'completed'), 0) AS earnings,
+             COALESCE(SUM(distance_km) FILTER (WHERE status = 'completed'), 0) AS km,
+             COALESCE(SUM(duration_min) FILTER (WHERE status = 'completed'), 0) AS minutes,
+             COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled ${base}`, params),
+    req.db.query(`
+      SELECT to_char((COALESCE(completed_at, created_at) AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day,
+             COUNT(*) FILTER (WHERE status = 'completed') AS rides,
+             COALESCE(SUM(fare) FILTER (WHERE status = 'completed'), 0) AS earnings,
+             COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled ${base}
+      GROUP BY 1 ORDER BY 1 DESC`, params),
+    req.db.query(`
+      SELECT id, passenger_name, passenger_phone, origin, destination, distance_km, duration_min, fare, status, notes,
+             COALESCE(completed_at, created_at) AS event_at,
+             to_char((COALESCE(completed_at, created_at) AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day
+      ${base} AND status = ANY($5)
+      ORDER BY COALESCE(completed_at, created_at) DESC, id DESC
+      LIMIT $6 OFFSET $7`, [...params, statuses, limit, offset]),
+    req.db.query(`SELECT COUNT(*) AS total ${base} AND status = ANY($5)`, [...params, statuses]),
+  ]);
+
+  const s = summaryRows[0];
+  const rides = Number(s.rides);
+  const total = Number(totalRows[0].total);
+  res.json({
+    range: { from, to },
+    summary: {
+      rides,
+      earnings: Number(s.earnings),
+      km: Math.round(Number(s.km) * 10) / 10,
+      minutes: Number(s.minutes),
+      average_fare: rides ? Math.round((Number(s.earnings) / rides) * 100) / 100 : 0,
+      cancelled: Number(s.cancelled)
+    },
+    days: days.map((d) => ({ day: d.day, rides: Number(d.rides), earnings: Number(d.earnings), cancelled: Number(d.cancelled) })),
+    items,
+    total,
+    hasMore: offset + items.length < total
+  });
 }));
 
 // Pedidos de corrida pendentes (vindos do Link Direto) — payload leve pro
@@ -149,8 +220,8 @@ router.post('/', requireDriver, requireApprovedDriver, withDbContext, asyncHandl
   const parsedDistance = parseFloat(distance_km) || 0;
 
   const { rows } = await req.db.query(`
-    INSERT INTO rides (driver_id, passenger_name, passenger_phone, origin, destination, distance_km, duration_min, fare, status, date_time, notes)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'completed', $9, $10)
+    INSERT INTO rides (driver_id, passenger_name, passenger_phone, origin, destination, distance_km, duration_min, fare, status, date_time, notes, completed_at)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'completed', $9, $10, now())
     RETURNING *
   `, [
     req.driver.id, passenger_name, passenger_phone || '', origin, destination,

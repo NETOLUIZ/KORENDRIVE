@@ -378,12 +378,21 @@ function showForm() {
 
 function renderDriver() {
   document.getElementById('driver-name').textContent = state.driver.name;
+
+  const photoEl = document.getElementById('driver-photo');
+  if (state.driver.photo_url) {
+    photoEl.src = state.driver.photo_url;
+    photoEl.alt = `Foto de ${state.driver.name}`;
+    photoEl.classList.remove('hidden');
+    document.getElementById('driver-photo-fallback').classList.add('hidden');
+  }
+
   document.getElementById('driver-rating').textContent = state.driver.rating ? Number(state.driver.rating).toFixed(2) : 'Novo';
   document.getElementById('driver-category').textContent = state.driver.category || 'Novato';
 
   const vehicleEl = document.getElementById('driver-vehicle');
   vehicleEl.textContent = state.vehicle
-    ? `${state.vehicle.model} • ${state.vehicle.color}`
+    ? [state.vehicle.model, state.vehicle.color, state.vehicle.plate].filter(Boolean).join(' • ')
     : 'Motorista Parceiro korenDriver';
 }
 

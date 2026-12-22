@@ -62,9 +62,7 @@
   <header class="w-full bg-[#F9F8EF]/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-50 px-3 py-2 flex items-center justify-start">
     <!-- Brand Mini Logo -->
     <div class="flex items-center gap-2 cursor-pointer" onclick="navigateTo('cockpit')">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-dark to-brand flex items-center justify-center shadow-lg shadow-brand/20">
-        <span class="material-symbols-outlined text-black font-black text-xl">navigation</span>
-      </div>
+      <img src="/img/logo.webp" alt="korenDriver" width="480" height="412" class="h-9 w-auto mix-blend-multiply">
       <div>
         <span class="font-display font-bold tracking-tight text-base"><span class="text-[#176B45]">koren</span><span class="text-brand">Driver</span></span>
       </div>
@@ -79,23 +77,11 @@
       <div class="flex flex-col items-center text-center my-6">
         <!-- Logo Grande korenDriver -->
         <div class="relative mb-3 flex items-center justify-center">
-          <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand/20 via-surface-card to-[#F9F8EF] border border-brand/40 flex items-center justify-center glow-brand">
-            <span class="material-symbols-outlined text-brand text-5xl">electric_car</span>
-          </div>
+          <img src="/img/logo.webp" alt="korenDriver" width="480" height="412" class="h-28 w-auto mix-blend-multiply">
         </div>
         <h1 class="text-3xl font-display font-extrabold tracking-tight"><span class="text-[#176B45]">koren</span><span class="text-brand">Driver</span></h1>
         <p class="text-xs text-brand font-medium tracking-wider uppercase mt-1">Plataforma Oficial do Motorista</p>
         <p class="text-sm text-slate-400 mt-3 max-w-xs">Bem-vindo, parceiro. Acesse sua conta para começar a rodar ou ver seu faturamento.</p>
-      </div>
-
-      <!-- Tabs de Login (CPF/Email vs SMS) -->
-      <div class="bg-surface-subtle p-1 rounded-xl flex border border-surface-border mb-4">
-        <button id="login-tab-email" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-brand text-black shadow transition" onclick="switchLoginMethod('email')">
-          CPF / E-mail
-        </button>
-        <button id="login-tab-sms" class="flex-1 py-2 text-xs font-medium text-slate-400 hover:text-white transition" onclick="switchLoginMethod('sms')">
-          Código via SMS
-        </button>
       </div>
 
       <!-- Form Login -->
@@ -104,7 +90,7 @@
           <label class="block text-xs font-medium text-slate-300 mb-1.5">Identificação</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-3.5 top-3 text-slate-500 text-lg">person</span>
-            <input id="login-input-id" type="text" required placeholder="seu.email@exemplo.com ou CPF" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition">
+            <input id="login-input-id" type="text" required placeholder="Celular com DDD ou CPF" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition">
           </div>
         </div>
 
@@ -134,16 +120,6 @@
           Entrar na Conta
         </button>
 
-        <div class="relative my-6 text-center">
-          <hr class="border-surface-border">
-          <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-surface-main px-3 text-[10px] uppercase font-mono tracking-widest text-slate-500">Ou acesse com</span>
-        </div>
-
-        <!-- Biometria / Face ID -->
-        <button type="button" onclick="handleBiometricLogin()" class="w-full py-3 rounded-xl bg-surface-card hover:bg-surface-subtle border border-surface-border text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
-          <span class="material-symbols-outlined text-brand text-lg">fingerprint</span>
-          Acessar via Biometria / Face ID
-        </button>
       </form>
 
       <!-- Cadastro destacado para novos motoristas -->
@@ -176,7 +152,7 @@
           <label class="block text-xs font-medium text-slate-300 mb-1.5">Identificação</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-3.5 top-3 text-slate-500 text-lg">person</span>
-            <input id="forgot-input-id" type="text" required placeholder="seu.email@exemplo.com, CPF ou telefone" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition">
+            <input id="forgot-input-id" type="text" required placeholder="Celular com DDD ou CPF" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition">
           </div>
         </div>
         <button id="forgot-request-btn" type="submit" class="w-full py-3.5 rounded-xl bg-brand hover:bg-brand-dark text-black font-display font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand/20 transition active:scale-[0.98]">
@@ -237,21 +213,17 @@
       </div>
     </section>
 
-    <!-- ==================== TELA 2: CADASTRO PASSO 1 (DADOS PESSOAIS) ==================== -->
+    <!-- ==================== TELA 2: CADASTRO (FOTO, NOME, CELULAR, SENHA E CARRO) ==================== -->
     <section id="view-register-step1" class="screen-view hidden fade-in w-full">
-      <!-- Header do Passo -->
       <div class="flex items-center justify-between mb-4">
         <button onclick="navigateTo('login')" class="w-8 h-8 rounded-lg bg-surface-card border border-surface-border flex items-center justify-center text-slate-400 hover:text-white">
           <span class="material-symbols-outlined text-lg">arrow_back</span>
         </button>
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand/20 text-brand border border-brand/30">PASSO 1 DE 2</span>
-        </div>
       </div>
 
       <div class="mb-4">
         <h2 class="text-2xl font-display font-bold text-white">Criar sua Conta</h2>
-        <p class="text-xs text-slate-400">Preencha seus dados pessoais para iniciar o credenciamento.</p>
+        <p class="text-xs text-slate-400">É rápido: sua foto, seu nome e os dados do carro.</p>
       </div>
 
       <p id="ref-banner" class="hidden mb-4 text-[11px] text-brand bg-brand/10 border border-brand/30 rounded-xl px-3 py-2 flex items-center gap-1.5">
@@ -259,228 +231,120 @@
         Cadastro via convite de parceiro
       </p>
 
-      <!-- Stepper Visual -->
-      <div class="flex items-center gap-2 mb-6">
-        <div class="flex-1 h-1.5 rounded-full bg-brand shadow-sm shadow-brand/40"></div>
-        <div class="flex-1 h-1.5 rounded-full bg-surface-border"></div>
-      </div>
+      <form id="form-register" onsubmit="handleRegister(event)" class="space-y-3.5">
+        <div id="register-error" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400 flex items-start gap-2"></div>
 
-      <form id="form-register-step1" onsubmit="handleRegisterStep1(event)" class="space-y-3.5">
-        <div id="register-step1-error" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400 flex items-start gap-2"></div>
+        <!-- Foto do motorista -->
+        <div class="flex flex-col items-center">
+          <button type="button" onclick="document.getElementById('reg-photo-input').click()" aria-label="Escolher foto" class="relative w-28 h-28 rounded-full bg-surface-card border-2 border-dashed border-brand/50 hover:border-brand overflow-hidden flex items-center justify-center transition">
+            <img id="reg-photo-preview" alt="Sua foto" class="hidden absolute inset-0 w-full h-full object-cover">
+            <span id="reg-photo-placeholder" class="flex flex-col items-center text-brand">
+              <span class="material-symbols-outlined text-4xl">add_a_photo</span>
+            </span>
+          </button>
+          <span id="reg-photo-label" class="text-xs font-semibold text-white mt-2">Sua foto</span>
+          <span class="text-[10px] text-slate-400 text-center">O passageiro vê esta foto ao abrir o seu link.</span>
+          <input id="reg-photo-input" type="file" accept="image/*" class="hidden" onchange="handleDriverPhotoCapture(event)">
+        </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Nome Completo</label>
-          <input id="reg-name" type="text" required placeholder="Ex: Carlos Eduardo de Oliveira" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+          <label class="block text-xs font-medium text-slate-300 mb-1">Nome do motorista</label>
+          <input id="reg-name" type="text" required maxlength="80" autocomplete="name" placeholder="Ex: Carlos Eduardo" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Celular (WhatsApp)</label>
+          <input id="reg-phone" type="tel" required autocomplete="tel" placeholder="(11) 99999-9999" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+          <p class="text-[10px] text-slate-500 mt-1">Você entra no app com este número.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Criar senha de acesso</label>
+          <input id="reg-pwd" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+        </div>
+
+        <!-- Carro -->
+        <div class="bg-surface-card p-4 rounded-xl border border-surface-border flex flex-col items-center">
+          <label class="text-xs text-slate-400 mb-2">Placa do carro</label>
+          <div class="plate-mercosul mb-1">
+            <div class="plate-header">
+              <span>BRASIL</span>
+              <span class="text-[8px]">MERCOSUL</span>
+            </div>
+            <div class="plate-body">
+              <input id="reg-plate" type="text" required placeholder="ABC1D23" maxlength="8" autocapitalize="characters" autocomplete="off" class="bg-transparent text-center font-extrabold uppercase outline-none w-full text-slate-900 tracking-wider">
+            </div>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">CPF</label>
-            <input id="reg-cpf" type="text" required placeholder="000.000.000-00" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+            <label class="block text-xs font-medium text-slate-300 mb-1">Modelo</label>
+            <input id="reg-model" type="text" required maxlength="60" placeholder="Ex: Onix Plus" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">WhatsApp</label>
-            <input id="reg-phone" type="tel" required placeholder="(11) 99999-9999" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">E-mail</label>
-          <input id="reg-email" type="email" required placeholder="seuemail@exemplo.com" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
-        </div>
-
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">Endereço Residencial</label>
-            <div class="relative">
-              <input id="reg-cep" type="text" inputmode="numeric" maxlength="9" placeholder="CEP (ex: 01310-200)" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
-              <span id="cep-status" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-brand"></span>
-            </div>
-            <p id="cep-error" class="hidden text-[10px] text-red-400 mt-1">CEP não encontrado. Preencha os dados manualmente.</p>
-          </div>
-
-          <div>
-            <input id="reg-street" type="text" placeholder="Rua / Avenida" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <input id="reg-number" type="text" placeholder="Número" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
-            <input id="reg-neighborhood" type="text" placeholder="Bairro" class="col-span-2 w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <input id="reg-city" type="text" placeholder="Cidade" class="col-span-2 w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
-            <input id="reg-state" type="text" maxlength="2" placeholder="UF" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none uppercase text-center">
-          </div>
-        </div>
-
-        <!-- CNH Upload Boxes -->
-        <div class="pt-2">
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs font-medium text-slate-300">Foto da CNH (Frente e Verso)</label>
-            <span class="text-[10px] text-brand font-medium">Verificação biométrica</span>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div onclick="document.getElementById('cnh-front-input').click()" class="bg-surface-card border border-brand/40 rounded-xl p-3 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-subtle transition relative overflow-hidden" style="min-height:96px;">
-              <img id="cnh-front-preview" class="hidden absolute inset-0 w-full h-full object-cover">
-              <div id="cnh-front-placeholder" class="flex flex-col items-center relative z-10">
-                <span class="material-symbols-outlined text-brand text-2xl mb-1">photo_camera</span>
-                <span class="text-[11px] font-semibold text-white">Frente da CNH</span>
-                <span class="text-[9px] text-slate-400 mt-1">Toque para tirar foto</span>
-              </div>
-              <span id="cnh-front-badge" class="hidden absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] text-brand font-semibold bg-black/70 px-2 py-0.5 rounded-full z-10 items-center gap-1">
-                <span class="material-symbols-outlined text-[11px] align-middle">check_circle</span> Capturada
-              </span>
-              <input id="cnh-front-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCnhCapture(event, 'front')">
-            </div>
-            <div onclick="document.getElementById('cnh-back-input').click()" class="bg-surface-card border border-brand/40 rounded-xl p-3 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-subtle transition relative overflow-hidden" style="min-height:96px;">
-              <img id="cnh-back-preview" class="hidden absolute inset-0 w-full h-full object-cover">
-              <div id="cnh-back-placeholder" class="flex flex-col items-center relative z-10">
-                <span class="material-symbols-outlined text-brand text-2xl mb-1">photo_camera</span>
-                <span class="text-[11px] font-semibold text-white">Verso da CNH</span>
-                <span class="text-[9px] text-slate-400 mt-1">Toque para tirar foto</span>
-              </div>
-              <span id="cnh-back-badge" class="hidden absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] text-brand font-semibold bg-black/70 px-2 py-0.5 rounded-full z-10 items-center gap-1">
-                <span class="material-symbols-outlined text-[11px] align-middle">check_circle</span> Capturada
-              </span>
-              <input id="cnh-back-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCnhCapture(event, 'back')">
-            </div>
-          </div>
-        </div>
-
-        <!-- Senha e Confirmação -->
-        <div class="pt-2">
-          <label class="block text-xs font-medium text-slate-300 mb-1">Criar Senha de Acesso</label>
-          <input id="reg-pwd" type="password" required placeholder="Digite uma senha segura" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-          <!-- Medidor de força da senha -->
-          <div class="flex items-center gap-1 mt-1.5">
-            <div class="flex-1 h-1 rounded-full bg-brand"></div>
-            <div class="flex-1 h-1 rounded-full bg-brand"></div>
-            <div class="flex-1 h-1 rounded-full bg-brand"></div>
-            <div class="flex-1 h-1 rounded-full bg-brand"></div>
-            <span class="text-[10px] text-brand font-semibold ml-1">Forte</span>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Cor</label>
+            <input id="reg-color" type="text" required maxlength="30" placeholder="Ex: Prata" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
           </div>
         </div>
 
         <div class="pt-1">
           <label class="flex items-start gap-2 cursor-pointer text-xs text-slate-400 bg-surface-card/60 p-2.5 rounded-xl border border-surface-border">
             <input id="reg-terms-accept" type="checkbox" required class="mt-0.5 rounded border-slate-700 bg-surface-card text-brand focus:ring-brand">
-            <span>Declaro que li e aceito os <a href="/termos-de-uso.html" target="_blank" class="text-brand hover:underline">Termos de Uso</a> e a <a href="/politica-de-privacidade.html" target="_blank" class="text-brand hover:underline">Política de Privacidade</a> da korenDriver.</span>
+            <span>Declaro que li e aceito os <a href="/termos-de-uso.html" target="_blank" class="text-brand hover:underline">Termos de Uso</a> e a <a href="/politica-de-privacidade.html" target="_blank" class="text-brand hover:underline">Política de Privacidade</a> da korenDriver, e autorizo mostrar minha foto, meu nome e os dados do meu carro (modelo, cor e placa) ao passageiro que abrir o meu link.</span>
           </label>
         </div>
 
-        <button id="btn-submit-step1" type="submit" class="w-full py-3.5 mt-4 rounded-xl bg-brand hover:bg-brand-dark text-black font-display font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand/20 transition">
-          Avançar para Veículo
-          <span class="material-symbols-outlined text-lg">arrow_forward</span>
+        <button id="btn-submit-register" type="submit" class="w-full py-3.5 mt-2 rounded-xl bg-brand hover:bg-brand-dark text-black font-display font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand/20 transition">
+          <span class="material-symbols-outlined text-lg">check</span>
+          Criar minha conta
         </button>
       </form>
     </section>
 
-    <!-- ==================== TELA 3: CADASTRO PASSO 2 (VEÍCULO & DOCS) ==================== -->
+    <!-- ==================== TELA 3: ADICIONAR OUTRO VEÍCULO (a partir do Perfil) ==================== -->
     <section id="view-register-step2" class="screen-view hidden fade-in w-full">
       <div class="flex items-center justify-between mb-4">
-        <button onclick="navigateTo('register-step1')" class="w-8 h-8 rounded-lg bg-surface-card border border-surface-border flex items-center justify-center text-slate-400 hover:text-white">
+        <button onclick="navigateTo('profile')" class="w-8 h-8 rounded-lg bg-surface-card border border-surface-border flex items-center justify-center text-slate-400 hover:text-white">
           <span class="material-symbols-outlined text-lg">arrow_back</span>
         </button>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand/20 text-brand border border-brand/30">VEÍCULO (ETAPA 2)</span>
       </div>
 
       <div class="mb-4">
-        <h2 class="text-2xl font-display font-bold text-white">Cadastrar Novo Veículo</h2>
-        <p class="text-xs text-slate-400">Informe os dados e documentos do automóvel.</p>
+        <h2 class="text-2xl font-display font-bold text-white">Adicionar Veículo</h2>
+        <p class="text-xs text-slate-400">Informe a placa, o modelo e a cor do carro.</p>
       </div>
 
-      <form id="form-register-step2" onsubmit="handleRegisterStep2(event)" class="space-y-4">
+      <form id="form-register-step2" onsubmit="handleAddVehicle(event)" class="space-y-4">
         <div id="register-step2-error" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400 flex items-start gap-2"></div>
 
-        <!-- Placa Mercosul Card -->
         <div class="bg-surface-card p-4 rounded-xl border border-surface-border flex flex-col items-center">
-          <label class="text-xs text-slate-400 mb-2">Placa do Veículo (Padrão Mercosul)</label>
-          <div class="plate-mercosul mb-2">
+          <label class="text-xs text-slate-400 mb-2">Placa do carro</label>
+          <div class="plate-mercosul mb-1">
             <div class="plate-header">
               <span>BRASIL</span>
               <span class="text-[8px]">MERCOSUL</span>
             </div>
             <div class="plate-body">
-              <input id="reg-veh-plate" type="text" placeholder="ABC1D23" maxlength="7" class="bg-transparent text-center font-extrabold uppercase outline-none w-full text-slate-900 tracking-wider">
+              <input id="reg-veh-plate" type="text" required placeholder="ABC1D23" maxlength="8" autocapitalize="characters" autocomplete="off" class="bg-transparent text-center font-extrabold uppercase outline-none w-full text-slate-900 tracking-wider">
             </div>
           </div>
-          <span class="text-[10px] text-slate-500">Toque na placa para digitar o código</span>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Modelo / Marca</label>
-          <input id="reg-veh-model" type="text" required placeholder="Ex: Chevrolet Onix Plus Premier" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">Ano Fabricação</label>
-            <input id="reg-veh-year" type="number" required placeholder="Ex: 2024" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+            <label class="block text-xs font-medium text-slate-300 mb-1">Modelo</label>
+            <input id="reg-veh-model" type="text" required maxlength="60" placeholder="Ex: Onix Plus" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">Cor</label>
-            <input id="reg-veh-color" type="text" required placeholder="Ex: Prata" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+            <input id="reg-veh-color" type="text" required maxlength="30" placeholder="Ex: Prata" class="w-full bg-surface-card border border-surface-border focus:border-brand rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
           </div>
-        </div>
-
-        <!-- Tipo de Combustível -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Tipo de Combustível</label>
-          <div class="grid grid-cols-4 gap-2">
-            <button type="button" class="fuel-btn py-2 text-xs font-semibold rounded-lg bg-brand text-black border border-brand" data-fuel="Flex">Flex</button>
-            <button type="button" class="fuel-btn py-2 text-xs font-medium rounded-lg bg-surface-card text-slate-300 border border-surface-border" data-fuel="Gasolina">Gasolina</button>
-            <button type="button" class="fuel-btn py-2 text-xs font-medium rounded-lg bg-surface-card text-slate-300 border border-surface-border" data-fuel="GNV">GNV</button>
-            <button type="button" class="fuel-btn py-2 text-xs font-medium rounded-lg bg-surface-card text-slate-300 border border-surface-border" data-fuel="Elétrico">Elétrico</button>
-          </div>
-        </div>
-
-        <!-- Foto do Veículo Preview -->
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Foto do Automóvel</label>
-          <div onclick="document.getElementById('vehicle-photo-input').click()" class="h-36 rounded-xl bg-gradient-to-tr from-[#F1F0E9] to-[#E8E6DE] border border-surface-border relative overflow-hidden flex flex-col items-center justify-center text-center p-3 cursor-pointer hover:border-brand/40 transition">
-            <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#4fb885_1px,transparent_1px)] [background-size:16px_16px]"></div>
-            <img id="vehicle-photo-preview" class="hidden absolute inset-0 w-full h-full object-cover z-10">
-            <div id="vehicle-photo-placeholder" class="relative z-20 flex flex-col items-center">
-              <span class="material-symbols-outlined text-4xl text-brand mb-1">add_a_photo</span>
-              <span class="text-xs font-semibold text-white">Toque para fotografar o veículo</span>
-              <span class="text-[10px] text-slate-400">Foto frontal e lateral 3/4</span>
-            </div>
-            <span id="vehicle-photo-badge" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-black/70 border border-brand/30 text-brand text-[9px] rounded-full items-center gap-1 z-20">
-              <span class="material-symbols-outlined text-xs">check_circle</span> Foto anexada
-            </span>
-            <input id="vehicle-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleVehiclePhotoCapture(event)">
-          </div>
-        </div>
-
-        <!-- CRLV Digital -->
-        <div onclick="document.getElementById('crlv-input').click()" class="bg-surface-card border border-surface-border rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-brand/40 transition">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-lg bg-brand/10 border border-brand/30 flex items-center justify-center text-brand shrink-0">
-              <span class="material-symbols-outlined text-xl">description</span>
-            </div>
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-white">CRLV Digital</p>
-              <p id="crlv-status-text" class="text-[10px] text-slate-400 truncate">Toque para anexar o documento</p>
-            </div>
-          </div>
-          <span id="crlv-badge" class="hidden text-[10px] text-brand bg-brand/10 px-2 py-1 rounded-full font-medium items-center gap-1 shrink-0">
-            <span class="material-symbols-outlined text-xs">check_circle</span> Anexado
-          </span>
-          <input id="crlv-input" type="file" accept="image/*,application/pdf" capture="environment" class="hidden" onchange="handleCrlvCapture(event)">
-        </div>
-
-        <!-- Info Criptografia e LGPD -->
-        <div class="bg-surface-card/70 border border-surface-border rounded-xl p-3 flex items-start gap-2.5">
-          <span class="material-symbols-outlined text-brand text-lg mt-0.5">verified_user</span>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            <strong class="text-white">Proteção de Dados (LGPD):</strong> As fotos do seu veículo e do CRLV ficam restritas ao seu cadastro — só você e sua empresa administradora (se houver) têm acesso. Consulte a <a href="/politica-de-privacidade.html" target="_blank" class="text-brand hover:underline">Política de Privacidade</a>.
-          </p>
         </div>
 
         <button id="btn-submit-step2" type="submit" class="w-full py-3.5 rounded-xl bg-brand hover:bg-brand-dark text-black font-display font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand/20 transition">
           <span class="material-symbols-outlined text-lg">check</span>
-          Concluir e Enviar para Análise
+          Salvar veículo
         </button>
       </form>
     </section>
@@ -790,17 +654,86 @@
         </div>
       </div>
 
-      <!-- Últimas Corridas -->
-      <div class="bg-surface-card p-4 rounded-2xl border border-surface-border">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-display font-bold text-sm text-white">Últimas Corridas</h3>
-          <span class="text-[10px] text-slate-400">Histórico</span>
-        </div>
+      <!-- Atalho pro histórico -->
+      <button type="button" onclick="navigateTo('history')" class="w-full bg-surface-card p-4 rounded-2xl border border-surface-border flex items-center justify-between hover:border-brand/40 transition text-left">
+        <span class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-brand">history</span>
+          <span>
+            <span class="block font-display font-bold text-sm text-white">Histórico de Viagens</span>
+            <span class="block text-[10px] text-slate-400">Veja suas corridas por data</span>
+          </span>
+        </span>
+        <span class="material-symbols-outlined text-slate-400">chevron_right</span>
+      </button>
+    </section>
 
-        <div id="rides-list" class="space-y-2.5">
-          <!-- Preenchido via JS dinamicamente -->
+    <!-- ==================== TELA: HISTÓRICO DE VIAGENS ==================== -->
+    <section id="view-history" class="screen-view hidden fade-in w-full space-y-4">
+      <div>
+        <span class="text-[10px] font-bold text-brand uppercase tracking-wider bg-brand/10 border border-brand/30 px-2 py-0.5 rounded-full">HISTÓRICO</span>
+        <h2 class="text-2xl font-display font-bold text-white mt-1">Histórico de Viagens</h2>
+        <p class="text-xs text-slate-400">Filtre por data e veja quanto você fez em cada dia.</p>
+      </div>
+
+      <!-- Atalhos de período -->
+      <div id="history-presets" class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+        <button type="button" data-preset="today" onclick="setHistoryPreset('today')" class="history-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Hoje</button>
+        <button type="button" data-preset="yesterday" onclick="setHistoryPreset('yesterday')" class="history-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Ontem</button>
+        <button type="button" data-preset="7d" onclick="setHistoryPreset('7d')" class="history-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition">7 dias</button>
+        <button type="button" data-preset="30d" onclick="setHistoryPreset('30d')" class="history-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition">30 dias</button>
+        <button type="button" data-preset="month" onclick="setHistoryPreset('month')" class="history-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition">Este mês</button>
+      </div>
+
+      <!-- Período personalizado -->
+      <div class="bg-surface-card p-3 rounded-2xl border border-surface-border space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="history-from" class="block text-[10px] text-slate-400 mb-1">De</label>
+            <input id="history-from" type="date" onchange="applyHistoryDates()" class="w-full bg-surface-subtle border border-surface-border focus:border-brand rounded-xl px-3 py-2 text-xs text-white outline-none">
+          </div>
+          <div>
+            <label for="history-to" class="block text-[10px] text-slate-400 mb-1">Até</label>
+            <input id="history-to" type="date" onchange="applyHistoryDates()" class="w-full bg-surface-subtle border border-surface-border focus:border-brand rounded-xl px-3 py-2 text-xs text-white outline-none">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1 rounded-xl border border-surface-border p-1" role="tablist" aria-label="Situação">
+          <button type="button" role="tab" data-status="completed" onclick="setHistoryStatus('completed')" class="history-status py-1.5 text-xs font-semibold rounded-lg transition">Concluídas</button>
+          <button type="button" role="tab" data-status="cancelled" onclick="setHistoryStatus('cancelled')" class="history-status py-1.5 text-xs font-semibold rounded-lg transition">Canceladas</button>
+          <button type="button" role="tab" data-status="all" onclick="setHistoryStatus('all')" class="history-status py-1.5 text-xs font-semibold rounded-lg transition">Todas</button>
         </div>
       </div>
+
+      <p id="history-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2"></p>
+
+      <!-- Resumo do período -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-surface-card p-3.5 rounded-2xl border border-surface-border">
+          <p class="text-[10px] text-slate-400">Ganhos no período</p>
+          <p id="history-earnings" class="text-xl font-display font-extrabold text-brand mt-0.5">R$ 0,00</p>
+        </div>
+        <div class="bg-surface-card p-3.5 rounded-2xl border border-surface-border">
+          <p class="text-[10px] text-slate-400">Corridas concluídas</p>
+          <p id="history-rides" class="text-xl font-display font-extrabold text-white mt-0.5">0</p>
+        </div>
+        <div class="bg-surface-card p-3.5 rounded-2xl border border-surface-border">
+          <p class="text-[10px] text-slate-400">Valor médio por corrida</p>
+          <p id="history-average" class="text-base font-display font-bold text-white mt-0.5">R$ 0,00</p>
+        </div>
+        <div class="bg-surface-card p-3.5 rounded-2xl border border-surface-border">
+          <p class="text-[10px] text-slate-400">Distância · Tempo</p>
+          <p id="history-km" class="text-base font-display font-bold text-white mt-0.5">0 km · 0h 00m</p>
+        </div>
+      </div>
+      <p id="history-cancelled" class="hidden text-[11px] text-slate-400 text-center"></p>
+
+      <!-- Lista agrupada por dia -->
+      <div id="history-list" class="space-y-4" aria-live="polite"></div>
+      <div id="history-empty" class="hidden bg-surface-card p-6 rounded-2xl border border-surface-border text-center text-xs text-slate-400">
+        Nenhuma corrida neste período.
+      </div>
+      <button id="history-more" type="button" onclick="loadMoreHistory()" class="hidden w-full py-2.5 rounded-xl border border-brand/40 text-brand text-xs font-bold hover:bg-brand/10 transition">
+        Carregar mais
+      </button>
     </section>
 
     <!-- ==================== TELA 7: PERFIL DO MOTORISTA ==================== -->
@@ -808,7 +741,11 @@
       <!-- Profile Header Card -->
       <div class="bg-surface-card p-4 rounded-2xl border border-surface-border flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div id="profile-avatar-initials" class="w-14 h-14 rounded-2xl bg-slate-800 border-2 border-brand overflow-hidden flex items-center justify-center text-brand font-display font-bold text-xl">?</div>
+          <button type="button" onclick="document.getElementById('profile-photo-input').click()" aria-label="Trocar minha foto" title="Trocar foto" class="relative shrink-0">
+            <div id="profile-avatar-initials" class="w-14 h-14 rounded-2xl bg-slate-800 border-2 border-brand overflow-hidden flex items-center justify-center text-brand font-display font-bold text-xl">?</div>
+            <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-brand text-black flex items-center justify-center"><span class="material-symbols-outlined text-xs">photo_camera</span></span>
+          </button>
+          <input id="profile-photo-input" type="file" accept="image/*" class="hidden" onchange="handleProfilePhotoChange(event)">
           <div>
             <div class="flex items-center gap-1.5">
               <h2 id="profile-driver-name" class="font-display font-bold text-base text-white">Motorista</h2>
@@ -1100,6 +1037,10 @@
     <button onclick="navigateTo('rides')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200" data-nav="rides">
       <span class="material-symbols-outlined text-xl">local_taxi</span>
       <span class="text-[10px] font-medium">Tarifas</span>
+    </button>
+    <button onclick="navigateTo('history')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200" data-nav="history">
+      <span class="material-symbols-outlined text-xl">history</span>
+      <span class="text-[10px] font-medium">Histórico</span>
     </button>
     <button onclick="navigateTo('profile')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200" data-nav="profile">
       <span class="material-symbols-outlined text-xl">person</span>

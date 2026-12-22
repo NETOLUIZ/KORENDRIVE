@@ -2,6 +2,8 @@ import express from 'express';
 import { requireDriver, requireApprovedDriver, publicDriver } from '../middleware/auth.js';
 import { withDbContext } from '../middleware/dbContext.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { validDriverPhoto } from '../utils/photo.js';
+import { getTodayStats } from '../utils/driverStats.js';
 
 const router = express.Router();
 
@@ -19,10 +21,21 @@ router.get('/profile', requireDriver, withDbContext, asyncHandler(async (req, re
   );
 
   res.json({
-    driver: publicDriver(req.driver),
+    // Os números de hoje vêm das corridas (zeram sozinhos na virada do dia).
+    driver: { ...publicDriver(req.driver), ...(await getTodayStats(req.db, driverId)) },
     vehicles,
     rates: rateRows[0] || null
   });
+}));
+
+// Troca a foto que o passageiro vê no Link Direto.
+router.put('/photo', requireDriver, withDbContext, asyncHandler(async (req, res) => {
+  const { photo_url } = req.body;
+  if (!validDriverPhoto(photo_url)) {
+    return res.status(400).json({ error: 'Envie uma foto válida (JPG, PNG ou WebP).' });
+  }
+  await req.db.query('UPDATE drivers SET photo_url = $1 WHERE id = $2', [photo_url, req.driver.id]);
+  res.json({ success: true, photo_url });
 }));
 
 // Alternar status Online / Offline

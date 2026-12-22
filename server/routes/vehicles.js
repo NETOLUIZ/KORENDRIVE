@@ -2,6 +2,7 @@ import express from 'express';
 import { requireDriver, requireApprovedDriver } from '../middleware/auth.js';
 import { withDbContext } from '../middleware/dbContext.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { normalizePlate } from '../utils/photo.js';
 
 const router = express.Router();
 
@@ -16,10 +17,16 @@ router.get('/', requireDriver, requireApprovedDriver, withDbContext, asyncHandle
 
 // Cadastrar novo veículo (Passo 2 do fluxo de cadastro)
 router.post('/', requireDriver, withDbContext, asyncHandler(async (req, res) => {
-  const { plate, model, year, color, fuel_type, photo_url, crlv_url } = req.body;
+  const { model: rawModel, color: rawColor, year, fuel_type, photo_url, crlv_url } = req.body;
+  const plate = normalizePlate(req.body.plate);
+  const model = String(rawModel || '').trim();
+  const color = String(rawColor || '').trim();
 
-  if (!plate || !model) {
-    return res.status(400).json({ error: 'Placa e Modelo são obrigatórios' });
+  if (!plate) {
+    return res.status(400).json({ error: 'Placa inválida. Use o formato ABC1D23 ou ABC1234.' });
+  }
+  if (!model || !color) {
+    return res.status(400).json({ error: 'Informe o modelo e a cor do carro.' });
   }
 
   const { rows: countRows } = await req.db.query(
@@ -34,11 +41,11 @@ router.post('/', requireDriver, withDbContext, asyncHandler(async (req, res) => 
     RETURNING *
   `, [
     req.driver.id,
-    plate.toUpperCase(),
+    plate,
     model,
-    year ? parseInt(year) : 2023,
-    color || 'Prata',
-    fuel_type || 'Flex',
+    year ? parseInt(year) : null,
+    color,
+    fuel_type || null,
     photo_url || '',
     crlv_url || '',
     isActive
