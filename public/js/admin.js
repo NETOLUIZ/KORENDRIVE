@@ -143,8 +143,8 @@ function renderDriversTable() {
   tbody.innerHTML = state.drivers.map(d => `
     <tr class="border-b border-surface-border/60">
       <td class="py-2.5 pr-3">
-        <p class="text-slate-900 font-semibold">${d.name}</p>
-        <p class="text-[10px] text-slate-500">${d.phone || ''}</p>
+        <p class="text-slate-900 font-semibold">${escapeAttr(d.name)}</p>
+        <p class="text-[10px] text-slate-500">${escapeAttr(d.phone)}</p>
       </td>
       <td class="py-2.5 pr-3">${statusBadge(d.status)}</td>
       <td class="py-2.5 pr-3">${approvalBadge(d.approval_status)}</td>
@@ -184,11 +184,11 @@ async function openDriverReviewModal(id) {
 
   document.getElementById('review-driver-info').innerHTML = `
     ${d.photo_url ? `<img src="${d.photo_url}" alt="Foto de ${escapeAttr(d.name)}" class="w-20 h-20 rounded-full object-cover border border-surface-border mb-2">` : ''}
-    <p class="text-sm font-bold text-slate-900">${d.name}</p>
-    <p>${d.phone || ''}</p>
-    <p>${d.email || ''}</p>
-    <p>${d.cpf || ''}</p>
-    <p>${d.address || ''}</p>
+    <p class="text-sm font-bold text-slate-900">${escapeAttr(d.name)}</p>
+    <p>${escapeAttr(d.phone)}</p>
+    <p>${escapeAttr(d.email)}</p>
+    <p>${escapeAttr(d.cpf)}</p>
+    <p>${escapeAttr(d.address)}</p>
   `;
 
   showDoc('review-cnh-front', d.cnh_front);

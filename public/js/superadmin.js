@@ -742,8 +742,8 @@ function renderIndependentDriversTable() {
 
   tbody.innerHTML = state.independentDrivers.map(d => `
     <tr>
-      <td class="font-semibold text-satext1">${d.name}</td>
-      <td>${d.phone || ''}<br><span class="text-[11px] text-satext2">${d.email || ''}</span></td>
+      <td class="font-semibold text-satext1">${escapeAttr(d.name)}</td>
+      <td>${escapeAttr(d.phone)}<br><span class="text-[11px] text-satext2">${escapeAttr(d.email)}</span></td>
       <td>${approvalBadge(d.approval_status)}</td>
       <td>${new Date(d.created_at).toLocaleDateString('pt-BR')}</td>
       <td>
@@ -955,11 +955,11 @@ async function openDriverReviewModal(id) {
 
   document.getElementById('review-driver-info').innerHTML = `
     ${d.photo_url ? `<img src="${d.photo_url}" alt="Foto de ${escapeAttr(d.name)}" class="w-20 h-20 rounded-full object-cover border border-surface-border mb-2">` : ''}
-    <p class="text-[13px] font-bold text-satext1">${d.name}</p>
-    <p>${d.phone || ''}</p>
-    <p>${d.email || ''}</p>
-    <p>${d.cpf || ''}</p>
-    <p>${d.address || ''}</p>
+    <p class="text-[13px] font-bold text-satext1">${escapeAttr(d.name)}</p>
+    <p>${escapeAttr(d.phone)}</p>
+    <p>${escapeAttr(d.email)}</p>
+    <p>${escapeAttr(d.cpf)}</p>
+    <p>${escapeAttr(d.address)}</p>
   `;
 
   showDoc('review-cnh-front', d.cnh_front);

@@ -132,14 +132,14 @@ function updateContinueButtonState() {
   const btn = document.getElementById('btn-continue-step2');
   if (!btn) return;
   const hasCoords = Boolean(state.coordsByInputId['booking-origin'] && state.coordsByInputId['booking-destination']);
-  // Origem do GPS/pino é um ponto exato — o número ajuda o motorista a achar a
-  // casa, mas não bloqueia. Origem digitada e Destino exigem o número.
-  const originOk = state.originFromPin || hasHouseNumber('booking-origin', 'booking-origin-number');
+  // O número da origem é opcional (o motorista combina o ponto pelo WhatsApp, e
+  // GPS/pino já são um ponto exato). Só o Destino exige o número, porque é nele
+  // que o motorista precisa chegar.
   const destOk = hasHouseNumber('booking-destination', 'booking-destination-number');
-  btn.disabled = !(hasCoords && originOk && destOk);
+  btn.disabled = !(hasCoords && destOk);
 
   const hint = document.getElementById('number-required-hint');
-  if (hint) hint.classList.toggle('hidden', !hasCoords || (originOk && destOk));
+  if (hint) hint.classList.toggle('hidden', !hasCoords || destOk);
 }
 
 function addStop() {
@@ -220,7 +220,7 @@ function setupAddressAutocomplete(inputId, suggestionsId) {
       box.innerHTML = results.map((r, i) => `
         <button type="button" data-idx="${i}" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-surface-subtle border-b border-surface-border last:border-b-0 flex items-start gap-2">
           <span class="material-symbols-outlined text-brand text-sm mt-0.5 shrink-0">location_on</span>
-          <span class="truncate">${r.display_name}</span>
+          <span class="truncate">${escapeHtml(r.display_name)}</span>
         </button>
       `).join('');
 
@@ -432,14 +432,6 @@ function setOriginFromCoords(lat, lon, label) {
   state.originFromPin = true;
   updateContinueButtonState();
   calculateRoute();
-
-  // GPS e toque no mapa (geocodificação reversa) quase nunca trazem o número
-  // da casa, só rua/bairro — diferente da busca por texto, que tem o campo
-  // "Nº" ao lado mas sem nenhum aviso visual chamando atenção pra ele. Foca
-  // o campo pra guiar o passageiro a completar na hora, em vez de só confiar
-  // que ele vai notar a dica de texto.
-  const numberInput = document.getElementById('booking-origin-number');
-  if (numberInput && !numberInput.value.trim()) numberInput.focus();
 }
 
 // Pedida automaticamente ao entrar na Etapa 2, e também pelo botão de mira
@@ -765,4 +757,9 @@ async function handleBookingSubmit(event) {
 
   showScreen('step-success');
   if (requestResult?.tracking_url) setTimeout(() => { location.href = requestResult.tracking_url; }, 1200);
+}
+
+// Texto de fora (busca de endereço) nunca entra no HTML sem passar por aqui.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

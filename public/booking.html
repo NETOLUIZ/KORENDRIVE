@@ -190,7 +190,7 @@
             <input id="booking-destination-number" type="text" inputmode="numeric" placeholder="Nº" class="w-11 shrink-0 bg-surface-subtle rounded-lg px-1.5 py-1 text-xs text-slate-800 placeholder-slate-400 outline-none text-center">
             <div id="booking-destination-suggestions" class="hidden absolute z-[1100] left-0 right-0 top-full mt-1 bg-white border border-surface-border rounded-xl overflow-hidden shadow-lg"></div>
           </div>
-          <p class="text-[10px] text-slate-400 pl-[18px]">Preencha o "Nº" se o endereço encontrado não tiver o número da casa.</p>
+          <p class="text-[10px] text-slate-400 pl-[18px]">Nº da origem é opcional. No destino, preencha o "Nº" se o endereço encontrado não tiver o número.</p>
         </div>
 
         <!-- Paradas intermediárias (opcional, secundário) -->
@@ -205,7 +205,7 @@
 
       <!-- Barra inferior: continuar -->
       <div class="absolute bottom-0 left-0 right-0 z-[1000] p-3 bg-gradient-to-t from-white via-white/95 to-transparent pt-6">
-        <p id="number-required-hint" class="hidden text-center text-[11px] text-slate-600 mb-2">Informe o <b>Nº</b> da casa (campo ao lado do endereço) para continuar.</p>
+        <p id="number-required-hint" class="hidden text-center text-[11px] text-slate-600 mb-2">Informe o <b>Nº</b> do destino (campo ao lado do endereço) para continuar.</p>
         <button type="button" id="btn-continue-step2" onclick="goToReview()" disabled class="w-full py-3.5 rounded-xl bg-brand disabled:bg-slate-300 disabled:cursor-not-allowed text-black font-display font-bold text-sm transition">
           Continuar
         </button>
